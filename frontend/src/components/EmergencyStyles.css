@@ -1,0 +1,1266 @@
+/* ── Emergency Care Styles ────────────────────────────────────────────── */
+
+.emergency-care-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Hero Banner */
+.emergency-hero-banner {
+  background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #b91c1c 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 34px 38px;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 32px;
+  align-items: center;
+  box-shadow: 0 16px 40px rgba(185, 28, 28, 0.25);
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.emergency-hero-banner::after {
+  content: '';
+  position: absolute;
+  right: -80px;
+  top: -80px;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.emergency-pulse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+
+.red-beacon {
+  width: 9px;
+  height: 9px;
+  background: #f87171;
+  border-radius: 50%;
+  box-shadow: 0 0 0 rgba(248, 113, 113, 0.7);
+  animation: beacon-pulse 1.4s infinite;
+}
+
+@keyframes beacon-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(248, 113, 113, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
+}
+
+.emergency-hero-copy h1 {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 12px 0;
+  color: #ffffff;
+}
+
+.emergency-hero-copy p {
+  color: #fecaca;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 22px 0;
+  max-width: 580px;
+}
+
+.emergency-cta-group {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.emergency-launch-btn {
+  background: #ffffff !important;
+  color: #991b1b !important;
+  font-weight: 800 !important;
+  font-size: 14px !important;
+  padding: 12px 24px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+  transition: all 0.2s ease !important;
+}
+
+.emergency-launch-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #fef2f2 !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3) !important;
+}
+
+.emergency-refresh-btn {
+  background: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  font-size: 13px !important;
+  padding: 12px 18px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.emergency-hero-card {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  padding: 22px 24px;
+  border-radius: 14px;
+}
+
+.hero-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fecaca;
+  margin-bottom: 12px;
+}
+
+.status-dot-active {
+  background: rgba(16, 185, 129, 0.25);
+  color: #a7f3d0;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-dot-busy {
+  background: rgba(234, 179, 8, 0.25);
+  color: #fef08a;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hero-stat-large {
+  margin-bottom: 18px;
+}
+
+.hero-stat-large strong {
+  display: block;
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.hero-stat-large span {
+  font-size: 13px;
+  color: #fca5a5;
+  font-weight: 500;
+}
+
+.hero-hotlines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotline-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Unpaid Due Warning Banner */
+.emergency-due-banner {
+  background: #fef2f2;
+  border: 2px solid #ef4444;
+  border-radius: 14px;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.1);
+}
+
+.due-banner-icon {
+  width: 50px;
+  height: 50px;
+  background: #fee2e2;
+  color: #dc2626;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.due-banner-content {
+  flex: 1;
+}
+
+.due-banner-content h4 {
+  font-size: 16px;
+  color: #991b1b;
+  margin: 0 0 4px 0;
+}
+
+.due-banner-content p {
+  font-size: 13px;
+  color: #7f1d1d;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.button-danger-light {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  padding: 10px 18px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0;
+}
+
+.button-danger-light:hover {
+  background: #b91c1c !important;
+}
+
+/* Emergency Doctors Grid */
+.emergency-doctors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.emergency-doctor-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+}
+
+.emergency-doctor-card:hover {
+  border-color: #0f766e;
+  box-shadow: 0 10px 30px rgba(15, 118, 110, 0.12);
+  transform: translateY(-2px);
+}
+
+.emg-doc-top {
+  display: flex;
+  gap: 14px;
+}
+
+.emg-avatar-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+
+.emg-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid #0f766e;
+}
+
+.emg-duty-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+}
+
+.emg-doc-details {
+  flex: 1;
+}
+
+.emg-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.emg-doc-details h3 {
+  font-size: 16px;
+  margin: 0;
+  color: #1e293b;
+}
+
+.emg-specialty {
+  font-size: 12px;
+  color: #64748b;
+  margin: 3px 0;
+}
+
+.emg-hospital {
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.emg-card-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.emg-fee small {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.emg-fee strong {
+  font-size: 16px;
+  color: #0f766e;
+}
+
+.live-count-chip {
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 99px;
+  border: 1px solid #a7f3d0;
+}
+
+/* History Badges */
+.emg-paid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ecfdf5;
+  color: #047857;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.emg-unpaid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.emergency-empty-box {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+
+.emergency-empty-box h3 {
+  color: #1e293b;
+  font-size: 17px;
+  margin: 12px 0 6px 0;
+}
+
+.emergency-empty-box p {
+  max-width: 520px;
+  margin: 0 auto 16px auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ── Live Video Call Modal ────────────────────────────────────────────── */
+
+.emergency-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.emergency-call-window {
+  width: min(100%, 780px);
+  background: #0f172a;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.call-active-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.call-header-bar {
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.call-doctor-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pulse-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 12px #10b981;
+  animation: beacon-pulse 1.5s infinite;
+}
+
+.call-doc-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: #ffffff;
+}
+
+.call-doc-meta {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.call-badges {
+  display: flex;
+  gap: 8px;
+}
+
+.live-pill {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.red-dot {
+  width: 7px;
+  height: 7px;
+  background: #ef4444;
+  border-radius: 50%;
+}
+
+.timer-pill {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Video Feed Stage */
+.video-stream-stage {
+  height: 380px;
+  background: #020617;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.doctor-video-feed {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.remote-doctor-visual {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.doctor-feed-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.92);
+}
+
+.doctor-overlay-name {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.patient-pip-feed {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  width: 160px;
+  height: 110px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  background: #1e293b;
+}
+
+.pip-video-element {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pip-video-off {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.pip-label {
+  position: absolute;
+  bottom: 4px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  color: #ffffff;
+}
+
+.emergency-call-strip {
+  padding: 10px 20px;
+  background: rgba(234, 179, 8, 0.12);
+  border-top: 1px solid rgba(234, 179, 8, 0.2);
+  border-bottom: 1px solid rgba(234, 179, 8, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fef08a;
+  font-size: 11px;
+}
+
+.call-actions-bar {
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.call-action-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.call-action-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.call-action-btn.btn-muted {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.end-call-btn {
+  background: #dc2626 !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+  padding: 10px 26px !important;
+}
+
+.end-call-btn:hover {
+  background: #b91c1c !important;
+  transform: scale(1.05);
+}
+
+/* Post-Call Summary Screen */
+.call-summary-screen {
+  padding: 34px 30px;
+  background: #ffffff;
+  color: #1e293b;
+  text-align: center;
+}
+
+.summary-icon-circle {
+  width: 60px;
+  height: 60px;
+  background: #f0fdfa;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px auto;
+}
+
+.call-summary-screen h2 {
+  font-size: 22px;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+
+.summary-sub {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0 0 20px 0;
+}
+
+.summary-metrics-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  text-align: left;
+}
+
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: #475569;
+}
+
+.metric-row strong {
+  color: #0f172a;
+}
+
+.metric-divider {
+  border-top: 1px solid #e2e8f0;
+  margin: 12px 0;
+}
+
+.total-fee-row {
+  margin: 0;
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.fee-amount {
+  color: #0f766e;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.due-notice-box {
+  background: #fefce8;
+  border: 1px solid #fef08a;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 18px 0;
+  display: flex;
+  gap: 12px;
+  text-align: left;
+  font-size: 12px;
+  color: #854d0e;
+  line-height: 1.5;
+}
+
+.due-notice-box b {
+  display: block;
+  margin-bottom: 2px;
+  color: #713f12;
+}
+
+.due-notice-box p {
+  margin: 0;
+}
+
+.summary-buttons-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* Pay Due Modal */
+.emergency-pay-modal {
+  width: min(100%, 460px);
+  background: #ffffff;
+  padding: 26px 28px !important;
+  border-radius: 16px;
+  position: relative;
+}
+
+.call-payment-screen {
+  padding: 30px;
+  background: #ffffff;
+  color: #1e293b;
+  position: relative;
+}
+
+.pay-subtitle {
+  color: #64748b;
+  font-size: 13px;
+  margin: 4px 0 20px 0;
+}
+
+.pay-method-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.pay-method-chip {
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pay-method-chip:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.pay-method-chip.active {
+  background: #f0fdfa;
+  border-color: #0f766e;
+  color: #0f766e;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.12);
+}
+
+.pay-success-state {
+  text-align: center;
+  padding: 30px 10px;
+}
+
+/* ── Doctor Work Profile Styles ───────────────────────────────────────── */
+
+.work-profile-card {
+  padding: 24px 28px;
+  border-radius: 16px;
+}
+
+.work-profile-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.icon-badge-teal {
+  width: 44px;
+  height: 44px;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.work-profile-card-header h3 {
+  font-size: 18px;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+}
+
+.work-profile-card-header p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.pill-active-duty {
+  margin-left: auto;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill-inactive-duty {
+  margin-left: auto;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.duty-controls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.duty-control-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.duty-control-item.highlight-box {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.duty-item-copy strong {
+  display: block;
+  font-size: 14px;
+  color: #0f172a;
+  margin-bottom: 3px;
+}
+
+.duty-item-copy small {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+  display: block;
+}
+
+.status-toggle-buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.duty-status-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.duty-status-btn.btn-live-active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+}
+
+.green-pulsar {
+  width: 8px;
+  height: 8px;
+  background: #34d399;
+  border-radius: 50%;
+  animation: beacon-pulse 1.2s infinite;
+}
+
+.duty-status-btn.btn-live-inactive {
+  background: #334155;
+  border-color: #334155;
+  color: #ffffff;
+}
+
+/* Switch Toggle */
+.switch-toggle {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #cbd5e1;
+  transition: .3s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .3s;
+}
+
+input:checked + .slider {
+  background-color: #0f766e;
+}
+
+input:checked + .slider:before {
+  transform: translateX(22px);
+}
+
+.slider.round {
+  border-radius: 34px;
+}
+
+.slider.round:before {
+  border-radius: 50%;
+}
+
+/* Schedule Management */
+.schedule-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.mark-date-form {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+
+.mark-date-input-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.blocked-dates-container h4 {
+  font-size: 14px;
+  color: #1e293b;
+  margin: 0 0 10px 0;
+}
+
+.blocked-dates-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.blocked-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.blocked-date-chip button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #ef4444;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin-left: 2px;
+}
+
+.blocked-date-chip button:hover {
+  color: #b91c1c;
+}
+
+@media (max-width: 768px) {
+  .emergency-hero-banner {
+    grid-template-columns: 1fr;
+    padding: 24px 20px;
+  }
+  .work-profile-card-header {
+    flex-direction: column;
+  }
+  .pill-active-duty, .pill-inactive-duty {
+    margin-left: 0;
+  }
+  .duty-control-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ── Doctor Incoming Call Dialog & Radar Pulse ────────────────────────── */
+
+.incoming-call-dialog {
+  width: min(100%, 480px);
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 36px 30px;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 25px 80px rgba(220, 38, 38, 0.35);
+  border: 2px solid #ef4444;
+  animation: modal-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-pop {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.incoming-radar-wrap {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 20px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.incoming-radar-circle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #ef4444;
+  animation: radar-pulse 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.circle-1 { animation-delay: 0s; }
+.circle-2 { animation-delay: 0.6s; }
+.circle-3 { animation-delay: 1.2s; }
+
+@keyframes radar-pulse {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+.incoming-center-icon {
+  width: 64px;
+  height: 64px;
+  background: #dc2626;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  box-shadow: 0 0 24px rgba(220, 38, 38, 0.6);
+  animation: shake-phone 1.2s infinite;
+}
+
+@keyframes shake-phone {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 60% { transform: rotate(-10deg); }
+  40%, 80% { transform: rotate(10deg); }
+}
+
+.incoming-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.incoming-call-dialog h2 {
+  font-size: 20px;
+  color: #0f172a;
+  margin: 0 0 6px 0;
+}
+
+.incoming-patient-name {
+  font-size: 16px;
+  color: #991b1b;
+  margin: 0 0 16px 0;
+}
+
+.incoming-details-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  margin-bottom: 22px;
+}
+
+.incoming-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 8px;
+  color: #475569;
+}
+
+.incoming-detail-row:last-child {
+  margin-bottom: 0;
+}
+
+.incoming-detail-row strong {
+  color: #0f172a;
+  text-align: right;
+  max-width: 65%;
+}
+
+.incoming-actions-row {
+  display: flex;
+  gap: 12px;
+}
+
+.incoming-decline-btn {
+  flex: 1;
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 12px 14px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+.incoming-decline-btn:hover {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border-color: #fca5a5 !important;
+}
+
+.incoming-answer-btn {
+  flex: 1.8;
+  background: #059669 !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 12px 16px !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35) !important;
+  animation: answer-glow 1.5s infinite;
+}
+
+@keyframes answer-glow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(5, 150, 105, 0.4); }
+  50% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.8); }
+}
+
+.incoming-answer-btn:hover {
+  background: #047857 !important;
+  transform: translateY(-1px);
+}
+

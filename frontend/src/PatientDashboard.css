@@ -1,0 +1,14 @@
+.profile-menu { position: relative; }
+.profile-dropdown { width: 178px; padding: 6px; position: absolute; top: calc(100% + 10px); right: 0; z-index: 35; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 15px 35px rgba(31,58,91,.14); }
+.profile-dropdown button { width: 100%; min-height: 34px; padding: 0 9px; display: flex; align-items: center; gap: 8px; border-radius: 7px; color: var(--ink-soft); background: transparent; text-align: left; font-size: 11px; }
+.profile-dropdown button:hover { color: var(--teal-dark); background: var(--teal-soft); }
+.profile-dropdown > div { height: 1px; margin: 5px 4px; background: var(--line); }
+.profile-dropdown .profile-logout { color: #b45b61; }
+.profile-dropdown .profile-logout:hover { background: #fff0f0; }
+.profile-edit-form { display: grid; gap: 14px; }
+.profile-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.profile-edit-form label { display: grid; gap: 6px; color: var(--ink-soft); font-size: 10px; font-weight: 700; }
+.profile-edit-form .form-input { margin-top: 0; }
+.profile-save-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.medication-empty { padding: 20px 4px; color: var(--ink-soft); font-size: 11px; text-align: center; }
+@media (max-width: 600px) { .profile-dropdown { right: -8px; }.profile-edit-grid { grid-template-columns: 1fr; }.profile-save-actions { flex-direction: column-reverse; }.profile-save-actions .button { width: 100%; } }

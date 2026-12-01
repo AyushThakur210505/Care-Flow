@@ -1,0 +1,631 @@
+/* ============================================================
+   CareFlow add-on styles: health records, report analysis,
+   reviews, emergency queue + call diagnostics
+   ============================================================ */
+
+:root {
+  --cf-teal: #0f766e;
+  --cf-ink: #0f172a;
+  --cf-muted: #64748b;
+  --cf-line: #e2e8f0;
+}
+
+/* ── Duty Setup Guide ──────────────────────────────────────────── */
+.duty-setup-guide {
+  display: flex;
+  gap: 1rem;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.duty-setup-guide .guide-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.duty-setup-guide .guide-content h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  color: #0f766e;
+}
+
+.duty-setup-guide .guide-content p {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.duty-setup-guide .guide-content ol {
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.duty-setup-guide .guide-content li {
+  margin-bottom: 0.3rem;
+}
+
+.duty-setup-guide .guide-note {
+  margin: 0.6rem 0 0 !important;
+  font-size: 0.75rem !important;
+  color: #0f766e !important;
+  background: #ecfdf5;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+/* ── Records summary strip ─────────────────────────────────── */
+.records-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.records-summary-item {
+  background: #fff;
+  border: 1px solid var(--cf-line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.records-summary-item b {
+  font-size: 1.5rem;
+  color: var(--cf-teal);
+}
+
+.records-summary-item span {
+  font-size: 0.75rem;
+  color: var(--cf-muted);
+}
+
+.records-summary-alert b {
+  color: #dc2626;
+}
+
+.records-section {
+  padding: 1.25rem;
+  border-radius: 16px;
+}
+
+/* ── Report cards ──────────────────────────────────────────── */
+.report-card-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.report-card {
+  border: 1px solid var(--cf-line);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  background: #fbfdff;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.report-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.report-card-title {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.report-card-title b {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--cf-ink);
+}
+
+.report-card-title small {
+  display: block;
+  color: var(--cf-muted);
+  font-size: 0.74rem;
+}
+
+.report-card-badges {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.urgency-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.urgency-low { background: #ecfdf5; color: #047857; }
+.urgency-moderate { background: #fefce8; color: #a16207; }
+.urgency-high { background: #fff1f2; color: #be123c; }
+.urgency-emergency { background: #fee2e2; color: #b91c1c; }
+
+.analysis-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.analysis-source-chip.muted { background: #f1f5f9; color: #64748b; }
+
+.report-card-summary {
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: #334155;
+  margin: 0;
+}
+
+.report-card-specialist {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0f766e;
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.report-marker-table {
+  border: 1px solid var(--cf-line);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.78rem;
+}
+
+.report-marker-head,
+.report-marker-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.report-marker-head {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #334155;
+}
+
+.report-marker-row { border-top: 1px solid var(--cf-line); color: #475569; }
+
+.marker-status { font-weight: 700; text-transform: capitalize; }
+.marker-normal { color: #059669; }
+.marker-borderline { color: #d97706; }
+.marker-abnormal { color: #dc2626; }
+.marker-critical { color: #b91c1c; }
+.marker-unknown { color: #64748b; }
+
+.report-card-details {
+  display: grid;
+  gap: 0.8rem;
+  border-top: 1px dashed var(--cf-line);
+  padding-top: 0.8rem;
+}
+
+.report-detail-block h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  color: var(--cf-ink);
+}
+
+.report-detail-block ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.report-detail-block p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.report-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--cf-teal);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.disclaimer-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  margin: 0;
+}
+
+/* ── Report upload form ────────────────────────────────────── */
+.report-upload-form,
+.report-analysis-result {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--cf-line);
+}
+
+.upload-form-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.upload-form-head h3 { margin: 0; font-size: 1.05rem; }
+
+.report-upload-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.upload-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.result-head b { display: block; font-size: 0.95rem; }
+.result-head small { display: block; color: var(--cf-muted); font-size: 0.74rem; }
+
+.spin { animation: cf-spin 1s linear infinite; }
+
+@keyframes cf-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Timeline ──────────────────────────────────────────────── */
+.records-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.35rem;
+  position: relative;
+}
+
+.records-timeline::before {
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  width: 2px;
+  background: var(--cf-line);
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 1.15rem 2.4rem;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: 0.25rem;
+  top: 0.1rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ecfeff;
+  border: 1px solid #a5f3fc;
+  color: var(--cf-teal);
+}
+
+.timeline-emergency .timeline-dot { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.timeline-report .timeline-dot { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+
+.timeline-body { display: grid; gap: 0.3rem; }
+
+.timeline-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.timeline-title-row b { font-size: 0.9rem; color: var(--cf-ink); }
+.timeline-title-row small { color: var(--cf-muted); font-size: 0.75rem; }
+.timeline-date { font-size: 0.74rem; color: var(--cf-muted); }
+
+.timeline-medicines,
+.timeline-emergency-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.74rem;
+  color: #475569;
+}
+
+.timeline-medicines span {
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+}
+
+.timeline-emergency-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* ── Emergency queue panel ─────────────────────────────────── */
+.emergency-queue-panel {
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.queue-position-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.queue-position-number {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #b45309;
+  line-height: 1;
+}
+
+.queue-position-row small { color: #92400e; display: block; }
+
+.queue-actions-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* ── Call diagnostics panel ────────────────────────────────── */
+.call-diagnostics {
+  border: 1px solid var(--cf-line);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin: 0 14px 12px;
+  background: #f8fafc;
+  font-size: 0.76rem;
+}
+
+.call-diagnostics h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--cf-ink);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.diag-item {
+  background: #fff;
+  border: 1px solid var(--cf-line);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+.diag-item b { display: block; font-size: 0.78rem; }
+.diag-item span { color: var(--cf-muted); font-size: 0.72rem; }
+
+.diag-ok { border-color: #86efac; background: #f0fdf4; }
+.diag-bad { border-color: #fecaca; background: #fef2f2; }
+.diag-warn { border-color: #fde68a; background: #fffbeb; }
+
+.diag-log {
+  margin-top: 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  color: #475569;
+  max-height: 90px;
+  overflow: auto;
+}
+
+/* ── In-call prescription ──────────────────────────────────── */
+.prescription-panel {
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin: 0 14px 12px;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.prescription-panel h4 { margin: 0; font-size: 0.85rem; color: #0f766e; }
+
+.prescription-panel label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.rx-medicine-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 0.7fr auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.rx-medicine-row .form-input { font-size: 0.78rem; padding: 0.4rem 0.5rem; }
+
+/* ── Reviews ───────────────────────────────────────────────── */
+.review-modal-body { display: grid; gap: 0.9rem; }
+
+.star-picker { display: flex; gap: 0.35rem; }
+
+.star-btn {
+  background: none;
+  border: 1px solid var(--cf-line);
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+  cursor: pointer;
+  color: #cbd5e1;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.star-btn.star-on { color: #f59e0b; border-color: #fcd34d; background: #fffbeb; }
+
+.rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.rating-summary .avg {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #f59e0b;
+}
+
+.doctor-rating-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  color: #475569;
+}
+
+.review-list { display: grid; gap: 0.6rem; }
+
+.review-item {
+  border: 1px solid var(--cf-line);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.review-item .review-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cf-muted);
+  font-size: 0.72rem;
+  margin-bottom: 0.25rem;
+}
+
+.review-prompt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin: 0.9rem 0;
+  font-size: 0.82rem;
+  color: #1e40af;
+}
+
+/* ── Symptom search insight ────────────────────────────────── */
+.symptom-insight {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.symptom-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: #4338ca;
+  font-size: 0.88rem;
+}
+
+.symptom-insight ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.82rem;
+  color: #3730a3;
+  line-height: 1.6;
+}
+
+.symptom-insight-actions { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .report-marker-head,
+  .report-marker-row { grid-template-columns: 1.2fr 1fr 1fr; }
+  .report-marker-head span:last-child,
+  .report-marker-row span:last-child { display: none; }
+  .rx-medicine-row { grid-template-columns: 1fr 1fr; }
+}
