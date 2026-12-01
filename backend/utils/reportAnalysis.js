@@ -1,12 +1,19 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 // ---------------------------------------------------------------------------
 // File helpers — expect req.file.buffer (multer memoryStorage)
 // ---------------------------------------------------------------------------
 
-const uploadDirectory = path.resolve('uploads');
-fs.mkdirSync(uploadDirectory, { recursive: true });
+const uploadDirectory = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.resolve('uploads');
+try {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+} catch (err) {
+  console.warn('Could not create report upload directory:', err.message);
+}
 
 /**
  * Store the uploaded report and return its location plus the base64 payload

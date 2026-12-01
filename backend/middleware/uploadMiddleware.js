@@ -1,5 +1,6 @@
 import multer from 'multer';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import cloudinary from '../config/cloudinary.js';
@@ -20,8 +21,14 @@ const cloudinaryStorage = new CloudinaryStorage({
   }),
 });
 
-const uploadDirectory = path.resolve('uploads');
-fs.mkdirSync(uploadDirectory, { recursive: true });
+const uploadDirectory = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.resolve('uploads');
+try {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+} catch (err) {
+  console.warn('Could not create upload directory:', err.message);
+}
 
 const localStorage = multer.diskStorage({
   destination: uploadDirectory,

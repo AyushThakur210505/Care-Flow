@@ -1,8 +1,8 @@
 import { io } from 'socket.io-client';
+import { API_BASE_URL } from './api';
 
-const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 // The Socket.io server shares the same host/port as the REST API
-export const SOCKET_URL = apiBase.replace(/\/api\/?$/, '');
+export const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || API_BASE_URL).trim().replace(/\/api\/?$/, '').replace(/\/+$/, '');
 
 let socket = null;
 

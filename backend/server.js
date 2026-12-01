@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import http from 'http';
+import os from 'os';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -25,7 +26,9 @@ import recordsRoutes from './routes/recordsRoutes.js';
 // Guard: JWT secret required
 if (!process.env.JWT_SECRET) {
   console.error('FATAL ERROR: JWT_SECRET is not defined in environment variables.');
-  process.exit(1);
+  if (!process.env.VERCEL) {
+    process.exit(1);
+  }
 }
 
 // Cloudinary warning (optional safety check)
@@ -45,15 +48,43 @@ if (missingCloudinary.length) {
   );
 }
 
-// Connect DB
-connectDB();
+// Initiate DB connection (awaited per-request in serverless environments)
+connectDB().catch(() => {});
 
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 app.use(express.json());
-app.use('/uploads', express.static(path.resolve('uploads')));
+const uploadStaticDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.resolve('uploads');
+app.use('/uploads', express.static(uploadStaticDir));
+
+// Ensure configuration & MongoDB connection are ready before handling /api routes
+app.use('/api', async (req, res, next) => {
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({
+      message: 'Server configuration error: JWT_SECRET is not defined in environment variables.',
+    });
+  }
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return res.status(500).json({
+      message: 'Database connection unavailable. Check MONGO_URI in environment variables.',
+      error: err.message,
+    });
+  }
+});
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -75,10 +106,14 @@ app.get('/', (req, res) => {
   res.send('API is running...');
 });
 
-// Start server (HTTP server shared with Socket.io for WebRTC signaling)
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, vercel: Boolean(process.env.VERCEL) });
+});
+
+// Start persistent HTTP + Socket.io server when running outside Vercel serverless
 const PORT = process.env.PORT || 5000;
 
-if (process.env.NODE_ENV !== 'test') {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   const server = http.createServer(app);
   initSocket(server);
   server.listen(PORT, () => {

@@ -233,8 +233,10 @@ async function fetchFileAsBase64(url) {
 
   if (url.startsWith('/uploads/')) {
     const fs = await import('fs');
+    const os = await import('os');
     const path = await import('path');
-    const local = path.join(path.resolve('uploads'), path.basename(url));
+    const dir = process.env.VERCEL ? path.join(os.tmpdir(), 'uploads') : path.resolve('uploads');
+    const local = path.join(dir, path.basename(url));
     if (fs.existsSync(local)) return fs.readFileSync(local).toString('base64');
     return '';
   }
