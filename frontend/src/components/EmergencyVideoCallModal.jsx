@@ -26,6 +26,7 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
 
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
+  const remoteAudioRef = useRef(null);
   const endedRef = useRef(false);
 
   const peerUserId = String(doctor?.userId?._id || doctor?.userId || '') || null;
@@ -115,22 +116,37 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
 
   useEffect(() => {
     const el = remoteVideoRef.current;
-    if (!el || !rtc.remoteStream) return;
+    if (!el || !rtc.remoteStream || rtc.remoteTrackStats.video === 0) return;
     if (el.srcObject !== rtc.remoteStream) {
       el.srcObject = rtc.remoteStream;
     }
-    el.muted = false;
-    el.volume = 1;
-    el.play?.()
+    el.muted = true; // video plays muted; dedicated <audio> handles remote voice without autoplay blocks
+    el.play?.().catch(() => {});
+  }, [rtc.remoteStream, rtc.remoteTrackStats.video, callState]);
+
+  const tryPlayRemoteAudio = () => {
+    const audioEl = remoteAudioRef.current;
+    if (!audioEl || !rtc.remoteStream) return;
+    if (audioEl.srcObject !== rtc.remoteStream) {
+      audioEl.srcObject = rtc.remoteStream;
+    }
+    audioEl.muted = false;
+    audioEl.volume = 1;
+    audioEl.play?.()
       .then(() => setAudioBlocked(false))
       .catch((err) => {
         if (err?.name === 'NotAllowedError') {
-          el.muted = true;
           setAudioBlocked(true);
-          el.play?.().catch(() => {});
         }
       });
-  }, [rtc.remoteStream, callState]);
+  };
+
+  useEffect(() => {
+    if (rtc.remoteStream && rtc.remoteTrackStats.audio > 0) {
+      tryPlayRemoteAudio();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rtc.remoteStream, rtc.remoteTrackStats.audio, callState]);
 
   // Billing timer starts only once the call is connected
   useEffect(() => {
@@ -294,33 +310,20 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
             </div>
 
             {/* Video Stream Stage */}
-            <div className="video-stream-stage">
+            <div className="video-stream-stage" onClick={() => audioBlocked && tryPlayRemoteAudio()}>
+              <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: 'none' }} />
               {/* Doctor Main Video Feed (real remote WebRTC stream) */}
               <div className="doctor-video-feed">
-                {rtc.remoteStream ? (
+                {rtc.remoteStream && rtc.remoteTrackStats.video > 0 ? (
                   <>
                     <video
                       ref={remoteVideoRef}
                       autoPlay
                       playsInline
+                      muted
                       className="remote-video-element"
                       style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#090d16' }}
                     />
-                    {audioBlocked && (
-                      <button
-                        type="button"
-                        className="button button-primary button-sm"
-                        style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 5 }}
-                        onClick={() => {
-                          if (remoteVideoRef.current) {
-                            remoteVideoRef.current.muted = false;
-                            remoteVideoRef.current.play?.().then(() => setAudioBlocked(false)).catch(() => {});
-                          }
-                        }}
-                      >
-                        Tap to Unmute Doctor Audio
-                      </button>
-                    )}
                   </>
                 ) : (
                   <div className="remote-doctor-visual">
@@ -334,9 +337,32 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
                       <span>
                         {rtc.peerStatus === 'reconnecting' || rtc.peerStatus === 'failed'
                           ? 'Connection unstable — reconnecting...'
+                          : rtc.peerStatus === 'connected' && rtc.remoteTrackStats.audio > 0
+                          ? `Audio connected · ${doctor?.name || 'doctor'}'s camera is off`
                           : `Waiting for ${doctor?.name || 'doctor'}'s video...`}
                       </span>
                     </div>
+                  </div>
+                )}
+                {audioBlocked && (
+                  <button
+                    type="button"
+                    className="button button-primary button-sm"
+                    style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 5 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      tryPlayRemoteAudio();
+                    }}
+                  >
+                    Tap to Unmute Doctor Audio
+                  </button>
+                )}
+                {rtc.peerStatus === 'connected' && rtc.remoteTrackStats.audio === 0 && (
+                  <div
+                    className="doctor-overlay-name"
+                    style={{ top: '14px', bottom: 'auto', background: 'rgba(220,38,38,0.85)' }}
+                  >
+                    <span>Doctor microphone not sending audio</span>
                   </div>
                 )}
               </div>

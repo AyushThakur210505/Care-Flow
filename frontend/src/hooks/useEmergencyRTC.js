@@ -45,6 +45,7 @@ async function loadIceServers() {
 export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
+  const [remoteTrackStats, setRemoteTrackStats] = useState({ audio: 0, video: 0 });
   // 'idle' | 'negotiating' | 'connected' | 'reconnecting' | 'failed'
   const [peerStatus, setPeerStatus] = useState('idle');
   // 'good' | 'interfered' | 'dropped'
@@ -105,6 +106,8 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       localStreamRef.current = null;
     }
     remoteStreamRef.current = null;
+    setRemoteStream(null);
+    setRemoteTrackStats({ audio: 0, video: 0 });
     pendingCandidatesRef.current = [];
     pendingSignalsRef.current = [];
   }, []);
@@ -198,6 +201,9 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         }
 
         if (stream) {
+          stream.getTracks().forEach((t) => {
+            t.enabled = true;
+          });
           localStreamRef.current = stream;
           setLocalStream(stream);
         }
@@ -240,13 +246,29 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       }
 
       pc.ontrack = (event) => {
-        const incomingStream = (event.streams && event.streams[0]) || remoteStreamRef.current || new MediaStream();
-        if (event.track && !incomingStream.getTracks().some((t) => t.id === event.track.id)) {
-          incomingStream.addTrack(event.track);
+        if (!remoteStreamRef.current) {
+          remoteStreamRef.current = new MediaStream();
         }
-        remoteStreamRef.current = incomingStream;
-        // Clone stream wrapper so React updates video/audio bindings on every new track
-        setRemoteStream(new MediaStream(incomingStream.getTracks()));
+        const stream = remoteStreamRef.current;
+        const incomingTracks =
+          event.streams && event.streams[0]
+            ? event.streams[0].getTracks()
+            : event.track
+            ? [event.track]
+            : [];
+
+        for (const track of incomingTracks) {
+          if (!stream.getTracks().some((t) => t.id === track.id)) {
+            stream.addTrack(track);
+          }
+        }
+
+        // Keep the single stable MediaStream reference so <video>/<audio> never abort mid-play
+        setRemoteStream(stream);
+        setRemoteTrackStats({
+          audio: stream.getAudioTracks().length,
+          video: stream.getVideoTracks().length,
+        });
       };
 
       pc.onicecandidate = (event) => {
@@ -449,6 +471,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
   return {
     localStream,
     remoteStream,
+    remoteTrackStats,
     peerStatus,
     quality,
     mediaError,

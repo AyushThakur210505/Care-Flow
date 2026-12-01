@@ -22,6 +22,7 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
 
   const doctorVideoRef = useRef(null);
   const patientVideoRef = useRef(null);
+  const patientAudioRef = useRef(null);
   const audioContextRef = useRef(null);
   const ringIntervalRef = useRef(null);
   const endedRef = useRef(false);
@@ -137,22 +138,37 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
 
   useEffect(() => {
     const el = patientVideoRef.current;
-    if (!el || !rtc.remoteStream) return;
+    if (!el || !rtc.remoteStream || rtc.remoteTrackStats.video === 0) return;
     if (el.srcObject !== rtc.remoteStream) {
       el.srcObject = rtc.remoteStream;
     }
-    el.muted = false;
-    el.volume = 1;
-    el.play?.()
+    el.muted = true; // video plays muted; dedicated <audio> plays patient voice reliably
+    el.play?.().catch(() => {});
+  }, [rtc.remoteStream, rtc.remoteTrackStats.video, callState]);
+
+  const tryPlayPatientAudio = () => {
+    const audioEl = patientAudioRef.current;
+    if (!audioEl || !rtc.remoteStream) return;
+    if (audioEl.srcObject !== rtc.remoteStream) {
+      audioEl.srcObject = rtc.remoteStream;
+    }
+    audioEl.muted = false;
+    audioEl.volume = 1;
+    audioEl.play?.()
       .then(() => setAudioBlocked(false))
       .catch((err) => {
         if (err?.name === 'NotAllowedError') {
-          el.muted = true;
           setAudioBlocked(true);
-          el.play?.().catch(() => {});
         }
       });
-  }, [rtc.remoteStream, callState]);
+  };
+
+  useEffect(() => {
+    if (rtc.remoteStream && rtc.remoteTrackStats.audio > 0) {
+      tryPlayPatientAudio();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rtc.remoteStream, rtc.remoteTrackStats.audio, callState]);
 
   const handleAnswerCall = async () => {
     if (ringIntervalRef.current) clearInterval(ringIntervalRef.current);
@@ -355,34 +371,19 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
             </div>
 
             {/* Video Stage */}
-            <div className="video-stream-stage">
+            <div className="video-stream-stage" onClick={() => audioBlocked && tryPlayPatientAudio()}>
+              <audio ref={patientAudioRef} autoPlay playsInline style={{ display: 'none' }} />
               {/* Main Feed: Patient (real remote WebRTC stream) */}
               <div className="doctor-video-feed">
-                {rtc.remoteStream ? (
-                  <>
-                    <video
-                      ref={patientVideoRef}
-                      autoPlay
-                      playsInline
-                      className="remote-video-element"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#090d16' }}
-                    />
-                    {audioBlocked && (
-                      <button
-                        type="button"
-                        className="button button-primary button-sm"
-                        style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 5 }}
-                        onClick={() => {
-                          if (patientVideoRef.current) {
-                            patientVideoRef.current.muted = false;
-                            patientVideoRef.current.play?.().then(() => setAudioBlocked(false)).catch(() => {});
-                          }
-                        }}
-                      >
-                        Tap to Unmute Patient Audio
-                      </button>
-                    )}
-                  </>
+                {rtc.remoteStream && rtc.remoteTrackStats.video > 0 ? (
+                  <video
+                    ref={patientVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="remote-video-element"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#090d16' }}
+                  />
                 ) : (
                   <div className="remote-doctor-visual" style={{ background: '#090d16', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ width: 90, height: 90, borderRadius: '50%', background: '#1e293b', border: '3px solid #334155', display: 'grid', placeItems: 'center', marginBottom: '14px' }}>
@@ -392,12 +393,35 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
                     <span style={{ color: '#94a3b8', fontSize: '12px', marginTop: '4px' }}>
                       {rtc.peerStatus === 'reconnecting' || rtc.peerStatus === 'failed'
                         ? 'Connection unstable — reconnecting...'
+                        : rtc.peerStatus === 'connected' && rtc.remoteTrackStats.audio > 0
+                        ? 'Audio connected · Patient camera is off or unavailable'
                         : 'Waiting for patient video...'}
                     </span>
                     <div className="doctor-overlay-name">
                       <ShieldCheck size={14} color="#10b981" />
                       <span>Patient: {patient.name}</span>
                     </div>
+                  </div>
+                )}
+                {audioBlocked && (
+                  <button
+                    type="button"
+                    className="button button-primary button-sm"
+                    style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 5 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      tryPlayPatientAudio();
+                    }}
+                  >
+                    Tap to Unmute Patient Audio
+                  </button>
+                )}
+                {rtc.peerStatus === 'connected' && rtc.remoteTrackStats.audio === 0 && (
+                  <div
+                    className="doctor-overlay-name"
+                    style={{ top: '14px', bottom: 'auto', background: 'rgba(220,38,38,0.85)' }}
+                  >
+                    <span>Patient microphone not sending audio</span>
                   </div>
                 )}
               </div>

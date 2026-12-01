@@ -207,9 +207,10 @@ async function analyzeWithGemini({ base64, mimetype, notes }) {
   const timer = setTimeout(() => controller.abort(), Number(process.env.AI_ANALYSIS_TIMEOUT_MS || 30000));
 
   try {
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-    )}:generateContent?key=${apiKey}`;
+      model
+    )}:generateContent`;
 
     const parts = [{ text: REPORT_PROMPT }];
 
@@ -223,7 +224,10 @@ async function analyzeWithGemini({ base64, mimetype, notes }) {
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey.trim(),
+      },
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ parts }],
@@ -232,7 +236,8 @@ async function analyzeWithGemini({ base64, mimetype, notes }) {
     });
 
     if (!response.ok) {
-      console.warn(`Gemini report analysis returned status ${response.status}`);
+      const errBody = await response.text().catch(() => '');
+      console.warn(`Gemini report analysis (${model}) returned status ${response.status}${errBody ? `: ${errBody.slice(0, 200)}` : ''}`);
       return null;
     }
 
@@ -254,11 +259,11 @@ async function analyzeWithGemini({ base64, mimetype, notes }) {
       findings: Array.isArray(parsed.findings) ? parsed.findings.slice(0, 12) : [],
       abnormalMarkers: Array.isArray(parsed.abnormalMarkers)
         ? parsed.abnormalMarkers.slice(0, 20).map((m) => ({
-            marker: String(m?.marker || '').slice(0, 80),
-            value: String(m?.value || '').slice(0, 80),
-            normalRange: String(m?.normalRange || '').slice(0, 80),
-            status: ['normal', 'borderline', 'abnormal', 'critical', ''].includes(m?.status) ? m.status : '',
-          }))
+          marker: String(m?.marker || '').slice(0, 80),
+          value: String(m?.value || '').slice(0, 80),
+          normalRange: String(m?.normalRange || '').slice(0, 80),
+          status: ['normal', 'borderline', 'abnormal', 'critical', ''].includes(m?.status) ? m.status : '',
+        }))
         : [],
       urgency: ['low', 'moderate', 'high', 'emergency'].includes(parsed.urgency) ? parsed.urgency : 'moderate',
     };

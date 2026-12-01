@@ -307,10 +307,13 @@ export async function callGeminiApi(userQuery) {
     const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
-    )}:generateContent?key=${apiKey}`;
+    )}:generateContent`;
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey.trim(),
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
@@ -321,7 +324,8 @@ export async function callGeminiApi(userQuery) {
     });
 
     if (!response.ok) {
-      console.warn(`Gemini API (${model}) returned status ${response.status}`);
+      const errBody = await response.text().catch(() => '');
+      console.warn(`Gemini API (${model}) returned status ${response.status}${errBody ? `: ${errBody.slice(0, 200)}` : ''}`);
       return null;
     }
 
