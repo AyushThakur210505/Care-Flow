@@ -8,6 +8,8 @@ const FALLBACK_ICE_SERVERS = [
 ];
 
 let cachedIceServers = null;
+let cachedIceSource = 'unknown';
+let cachedIceExpiresAt = 0;
 
 /**
  * ICE servers come from the backend (GET /api/emergency/ice-servers) so a
@@ -16,17 +18,21 @@ let cachedIceServers = null;
  * different networks (college Wi-Fi, NAT, CGNAT).
  */
 async function loadIceServers() {
-  if (cachedIceServers) return cachedIceServers;
+  if (cachedIceServers && Date.now() < cachedIceExpiresAt) {
+    return { iceServers: cachedIceServers, iceSource: cachedIceSource };
+  }
   try {
     const { data } = await api.get('/emergency/ice-servers');
     if (Array.isArray(data?.iceServers) && data.iceServers.length > 0) {
       cachedIceServers = data.iceServers;
-      return cachedIceServers;
+      cachedIceSource = data.iceSource || (data.configured ? 'metered' : 'fallback_openrelay');
+      cachedIceExpiresAt = Date.now() + 5 * 60 * 1000;
+      return { iceServers: cachedIceServers, iceSource: cachedIceSource };
     }
   } catch (err) {
     console.warn('Could not load ICE server config, using STUN fallback:', err.message);
   }
-  return FALLBACK_ICE_SERVERS;
+  return { iceServers: FALLBACK_ICE_SERVERS, iceSource: 'client_stun_fallback' };
 }
 
 /**
@@ -60,6 +66,12 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
 
   // Diagnostics surfaced to the calling modal
   const [iceState, setIceState] = useState('new'); // new|gathering|complete|failed
+  const [iceConnectionState, setIceConnectionState] = useState('new');
+  const [signalingState, setSignalingState] = useState('stable');
+  const [iceSource, setIceSource] = useState('unknown');
+  const [rtcError, setRtcError] = useState('');
+  const [signalsSent, setSignalsSent] = useState(0);
+  const [signalsReceived, setSignalsReceived] = useState(0);
   const [iceDetails, setIceDetails] = useState([]);
   const [hasTurn, setHasTurn] = useState(false);
 
@@ -67,6 +79,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     (data) => {
       if (!callId || !data) return;
       const msgId = `${role || 'peer'}-${Date.now()}-${++msgCounterRef.current}`;
+      setSignalsSent((c) => c + 1);
       const socket = getSocket();
       if (socket?.connected && peerUserId) {
         socket.emit('webrtc:signal', { callId, toUserId: peerUserId, msgId, data });
@@ -162,11 +175,12 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         }
       }
 
-      const iceServers = await loadIceServers();
+      const { iceServers, iceSource: loadedSource } = await loadIceServers();
       if (doneRef.current) {
         stream?.getTracks().forEach((t) => t.stop());
         return null;
       }
+      setIceSource(loadedSource);
       setHasTurn(
         iceServers.some((s) => {
           const urls = Array.isArray(s.urls) ? s.urls : [s.urls].filter(Boolean);
@@ -174,7 +188,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         })
       );
 
-      const pc = new RTCPeerConnection({ iceServers });
+      let pc;
+      try {
+        pc = new RTCPeerConnection({ iceServers });
+      } catch (err) {
+        setRtcError(`ICE config fallback: ${err.message}`);
+        pc = new RTCPeerConnection({ iceServers: FALLBACK_ICE_SERVERS });
+      }
 
       const hasAudio = Boolean(stream?.getAudioTracks().length);
       const hasVideo = Boolean(stream?.getVideoTracks().length);
@@ -222,8 +242,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         setIceState(pc.iceGatheringState);
       };
 
+      pc.onsignalingstatechange = () => {
+        setSignalingState(pc.signalingState);
+      };
+
       pc.oniceconnectionstatechange = () => {
         const state = pc.iceConnectionState;
+        setIceConnectionState(state);
         if (state === 'failed') setIceState('failed');
         if (state === 'disconnected') setIceState('reconnecting');
       };
@@ -286,6 +311,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         if (seenSignalIdsRef.current.has(msgId)) return;
         seenSignalIdsRef.current.add(msgId);
       }
+      setSignalsReceived((c) => c + 1);
       const pc = pcRef.current;
       if (!pc) {
         pendingSignalsRef.current.push(data);
@@ -337,7 +363,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     return () => {
       socket.off('webrtc:signal', onSignal);
     };
-  }, [callId, active, handleSignal]);
+  }, [callId, handleSignal]);
 
   // REST signaling poll fallback (guarantees SDP/ICE delivery even if Socket.io drops on Render)
   useEffect(() => {
@@ -398,7 +424,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     peerStatus,
     quality,
     mediaError,
+    rtcError,
     iceState,
+    iceConnectionState,
+    signalingState,
+    iceSource,
+    signalsSent,
+    signalsReceived,
     iceDetails,
     hasTurn,
     beginAsCaller,

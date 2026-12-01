@@ -18,22 +18,27 @@ export default function CallDiagnosticsPanel({ rtc, show = true }) {
   const [serverInfo, setServerInfo] = useState(null);
   const [socketOk, setSocketOk] = useState(false);
   const [mediaOk, setMediaOk] = useState('checking'); // checking | ok | denied
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     let active = true;
 
-    api
-      .get('/emergency/diagnostics')
-      .then(({ data }) => {
-        if (active) setServerInfo(data);
-      })
-      .catch(() => {
-        if (active) setServerInfo({ restApiLive: false });
-      });
+    const refresh = () => {
+      api
+        .get('/emergency/diagnostics')
+        .then(({ data }) => {
+          if (active) setServerInfo(data);
+        })
+        .catch(() => {
+          if (active) setServerInfo({ restApiLive: false });
+        });
 
-    const socket = getSocket();
-    setSocketOk(Boolean(socket?.connected));
+      const socket = getSocket();
+      if (active) setSocketOk(Boolean(socket?.connected));
+    };
+
+    refresh();
+    const timer = setInterval(refresh, 4000);
 
     navigator.mediaDevices
       ?.enumerateDevices?.()
@@ -47,6 +52,7 @@ export default function CallDiagnosticsPanel({ rtc, show = true }) {
 
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, []);
 
@@ -124,6 +130,14 @@ export default function CallDiagnosticsPanel({ rtc, show = true }) {
 
       {open && (
         <>
+          {rtc && (
+            <div className="diag-log">
+              RTC: ICE source={rtc.iceSource} · signaling={rtc.signalingState} (sent {rtc.signalsSent}, recv{' '}
+              {rtc.signalsReceived}) · iceConn={rtc.iceConnectionState} · tracks local=
+              {rtc.localStream?.getTracks().length || 0}, remote={rtc.remoteStream?.getTracks().length || 0}
+              {rtc.rtcError ? ` · error: ${rtc.rtcError}` : ''}
+            </div>
+          )}
           <div className="diag-log">
             ICE candidates gathered:{' '}
             {(rtc?.iceDetails || []).length === 0
@@ -133,7 +147,8 @@ export default function CallDiagnosticsPanel({ rtc, show = true }) {
           {serverInfo && (
             <div className="diag-log">
               Server: {serverInfo.doctorsOnDuty} on duty · {serverInfo.activeCalls} active calls ·{' '}
-              {serverInfo.queuedCalls} queued · ICE tiers:{' '}
+              {serverInfo.queuedCalls} queued · ICE source: {serverInfo.iceSource || 'unknown'}
+              {serverInfo.iceError ? ` (${serverInfo.iceError})` : ''} · ICE tiers:{' '}
               {(serverInfo.iceServers || []).map((s) => (s.secured ? 'TURN' : 'STUN')).join(' + ')}
             </div>
           )}

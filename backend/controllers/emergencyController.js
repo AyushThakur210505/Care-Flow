@@ -3,7 +3,7 @@ import Doctor from '../models/Doctor.js';
 import User from '../models/User.js';
 import { sendEmergencyCallReceiptEmail, sendEmergencyPrescriptionEmail } from '../utils/emailService.js';
 import { isUserOnline, getIO } from '../config/socket.js';
-import { getIceServers, fetchDynamicIceServers } from '../config/iceConfig.js';
+import { getIceServers, fetchDynamicIceServers, getIceMeta } from '../config/iceConfig.js';
 import { combineWithAiUrgency } from '../utils/urgencyScoring.js';
 import { callFreeLlmApi, callGeminiApi } from './aiController.js';
 
@@ -247,17 +247,18 @@ export const assignQueuedCalls = async () => {
 export const getIceServerConfig = async (req, res) => {
   try {
     const servers = await fetchDynamicIceServers();
+    const meta = getIceMeta();
     res.json({
       iceServers: servers,
-      configured: servers.some((s) => {
-        const urls = Array.isArray(s.urls) ? s.urls : [s.urls].filter(Boolean);
-        return urls.some((u) => !String(u).includes('openrelay'));
-      }),
-      note: process.env.METERED_API_KEY
-        ? 'Using Metered dynamic TURN credentials.'
-        : process.env.TURN_HOST
-        ? 'Using your configured TURN server.'
-        : 'Using public STUN + fallback TURN. Set METERED_API_KEY + METERED_APP_NAME (or TURN_HOST) for reliable cross-network video.',
+      iceSource: meta.source,
+      iceError: meta.error,
+      configured: meta.source === 'metered' || meta.source === 'custom_turn',
+      note:
+        meta.source === 'metered'
+          ? 'Using Metered dynamic TURN credentials.'
+          : meta.source === 'custom_turn'
+          ? 'Using your configured TURN server.'
+          : `Using fallback STUN/OpenRelay (${meta.error || 'no TURN env set'}).`,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -274,6 +275,7 @@ export const getEmergencyDiagnostics = async (req, res) => {
     const queuedCount = await EmergencyCall.countDocuments({ status: 'queued' });
     const dutyDoctors = await Doctor.countDocuments(DUTY_FILTER);
     const iceServers = await fetchDynamicIceServers();
+    const meta = getIceMeta();
 
     res.json({
       restApiLive: true,
@@ -281,6 +283,8 @@ export const getEmergencyDiagnostics = async (req, res) => {
       activeCalls,
       queuedCalls: queuedCount,
       doctorsOnDuty: dutyDoctors,
+      iceSource: meta.source,
+      iceError: meta.error,
       iceServers: iceServers.map((s) => ({ urls: s.urls, secured: Boolean(s.username) })),
     });
   } catch (error) {

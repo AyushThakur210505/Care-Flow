@@ -57,18 +57,24 @@ function getStaticIceServers() {
 
 let cachedDynamicIce = null;
 let cachedDynamicExpiresAt = 0;
+let lastIceMeta = { source: 'fallback_openrelay', error: '' };
 
 export async function fetchDynamicIceServers() {
   const meteredKey = process.env.METERED_API_KEY?.trim();
-  const meteredDomain = (process.env.METERED_DOMAIN || (process.env.METERED_APP_NAME ? `${process.env.METERED_APP_NAME}.metered.live` : '')).trim();
+  const meteredDomain = (
+    process.env.METERED_DOMAIN ||
+    (process.env.METERED_APP_NAME ? `${process.env.METERED_APP_NAME}.metered.live` : '')
+  ).trim();
 
   if (meteredKey && meteredDomain) {
     if (cachedDynamicIce && Date.now() < cachedDynamicExpiresAt) {
+      lastIceMeta = { source: 'metered', error: '' };
       return cachedDynamicIce;
     }
     try {
-      const url = `https://${meteredDomain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredKey)}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      const host = meteredDomain.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      const url = `https://${host}/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredKey)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
       if (res.ok) {
         const list = await res.json();
         if (Array.isArray(list) && list.length > 0) {
@@ -78,15 +84,29 @@ export async function fetchDynamicIceServers() {
           }));
           cachedDynamicIce = [stunServer, ...normalized];
           cachedDynamicExpiresAt = Date.now() + 10 * 60 * 1000;
+          lastIceMeta = { source: 'metered', error: '' };
           return cachedDynamicIce;
         }
+        lastIceMeta = { source: 'fallback_openrelay', error: 'Metered returned empty ICE list' };
+      } else {
+        lastIceMeta = { source: 'fallback_openrelay', error: `Metered HTTP ${res.status}` };
+        console.warn(`Metered API returned HTTP ${res.status}`);
       }
     } catch (err) {
+      lastIceMeta = { source: 'fallback_openrelay', error: err.message };
       console.warn('Metered dynamic TURN lookup failed, using static ICE config:', err.message);
     }
+  } else if (process.env.TURN_HOST) {
+    lastIceMeta = { source: 'custom_turn', error: '' };
+  } else {
+    lastIceMeta = { source: 'fallback_openrelay', error: 'METERED_DOMAIN / METERED_API_KEY not set in environment' };
   }
 
   return getStaticIceServers();
+}
+
+export function getIceMeta() {
+  return lastIceMeta;
 }
 
 export function getIceServers() {
