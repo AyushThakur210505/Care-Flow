@@ -449,6 +449,7 @@
   padding: 0.85rem 1rem;
   margin: 0 14px 12px;
   background: #f8fafc;
+  color: var(--cf-ink);
   font-size: 0.76rem;
 }
 
@@ -472,9 +473,10 @@
   border: 1px solid var(--cf-line);
   border-radius: 8px;
   padding: 0.45rem 0.6rem;
+  color: var(--cf-ink);
 }
 
-.diag-item b { display: block; font-size: 0.78rem; }
+.diag-item b { display: flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; color: var(--cf-ink); }
 .diag-item span { color: var(--cf-muted); font-size: 0.72rem; }
 
 .diag-ok { border-color: #86efac; background: #f0fdf4; }
