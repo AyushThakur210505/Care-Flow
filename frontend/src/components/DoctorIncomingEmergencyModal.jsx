@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   PhoneCall, PhoneOff, Video, VideoOff, Mic, MicOff,
   ShieldCheck, AlertTriangle, Clock, User, X, ClipboardList
@@ -28,6 +29,14 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
   const callId = incomingCall?._id;
   const patient = incomingCall?.patient || {};
   const peerUserId = String(patient?._id || patient || '') || null;
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   const rtc = useEmergencyRTC({
     callId,
@@ -128,16 +137,21 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
 
   useEffect(() => {
     const el = patientVideoRef.current;
-    if (el && rtc.remoteStream) {
+    if (!el || !rtc.remoteStream) return;
+    if (el.srcObject !== rtc.remoteStream) {
       el.srcObject = rtc.remoteStream;
-      el.play?.()
-        .then(() => setAudioBlocked(false))
-        .catch(() => {
+    }
+    el.muted = false;
+    el.volume = 1;
+    el.play?.()
+      .then(() => setAudioBlocked(false))
+      .catch((err) => {
+        if (err?.name === 'NotAllowedError') {
           el.muted = true;
           setAudioBlocked(true);
           el.play?.().catch(() => {});
-        });
-    }
+        }
+      });
   }, [rtc.remoteStream, callState]);
 
   const handleAnswerCall = async () => {
@@ -237,7 +251,7 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
     return `${m}:${s}`;
   };
 
-  return (
+  return createPortal(
     <div className="emergency-modal-backdrop" style={{ zIndex: 1200 }}>
       {callState === 'ringing' ? (
         /* Ringing Incoming Call Dialog */
@@ -310,7 +324,7 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
         </div>
       ) : (
         /* Active Consultation Room for Doctor */
-        <div className="emergency-call-window surface" style={{ width: 'min(100%, 820px)' }}>
+        <div className="emergency-call-window surface">
           <div className="call-active-container">
             {/* Call Header */}
             <div className="call-header-bar">
@@ -341,7 +355,7 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
             </div>
 
             {/* Video Stage */}
-            <div className="video-stream-stage" style={{ height: '420px' }}>
+            <div className="video-stream-stage">
               {/* Main Feed: Patient (real remote WebRTC stream) */}
               <div className="doctor-video-feed">
                 {rtc.remoteStream ? (
@@ -474,6 +488,7 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

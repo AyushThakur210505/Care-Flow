@@ -133,8 +133,10 @@ export default function CallDiagnosticsPanel({ rtc, show = true }) {
           {rtc && (
             <div className="diag-log">
               RTC: ICE source={rtc.iceSource} · signaling={rtc.signalingState} (sent {rtc.signalsSent}, recv{' '}
-              {rtc.signalsReceived}) · iceConn={rtc.iceConnectionState} · tracks local=
-              {rtc.localStream?.getTracks().length || 0}, remote={rtc.remoteStream?.getTracks().length || 0}
+              {rtc.signalsReceived}) · iceConn={rtc.iceConnectionState} · local(a:
+              {rtc.localStream?.getAudioTracks().length || 0},v:{rtc.localStream?.getVideoTracks().length || 0}) ·
+              remote(a:{rtc.remoteStream?.getAudioTracks().length || 0},v:
+              {rtc.remoteStream?.getVideoTracks().length || 0})
               {rtc.rtcError ? ` · error: ${rtc.rtcError}` : ''}
             </div>
           )}

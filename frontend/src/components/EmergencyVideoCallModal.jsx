@@ -115,16 +115,21 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
 
   useEffect(() => {
     const el = remoteVideoRef.current;
-    if (el && rtc.remoteStream) {
+    if (!el || !rtc.remoteStream) return;
+    if (el.srcObject !== rtc.remoteStream) {
       el.srcObject = rtc.remoteStream;
-      el.play?.()
-        .then(() => setAudioBlocked(false))
-        .catch(() => {
+    }
+    el.muted = false;
+    el.volume = 1;
+    el.play?.()
+      .then(() => setAudioBlocked(false))
+      .catch((err) => {
+        if (err?.name === 'NotAllowedError') {
           el.muted = true;
           setAudioBlocked(true);
           el.play?.().catch(() => {});
-        });
-    }
+        }
+      });
   }, [rtc.remoteStream, callState]);
 
   // Billing timer starts only once the call is connected

@@ -158,7 +158,10 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       let stream = localStreamRef.current;
       if (!stream && navigator.mediaDevices?.getUserMedia) {
         try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
         } catch {
           try {
             stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
