@@ -157,21 +157,46 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     creatingPcPromiseRef.current = (async () => {
       let stream = localStreamRef.current;
       if (!stream && navigator.mediaDevices?.getUserMedia) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          });
-        } catch {
+        let lastMediaErr = null;
+        const attempts = [
+          {
+            constraints: {
+              video: true,
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            },
+            note: '',
+          },
+          { constraints: { video: true, audio: true }, note: '' },
+          {
+            constraints: { video: false, audio: true },
+            note: 'Camera unavailable or in use by another tab — continuing with audio only.',
+          },
+          {
+            constraints: { video: true, audio: false },
+            note: 'Microphone unavailable — continuing with video only.',
+          },
+        ];
+
+        for (const attempt of attempts) {
           try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-            setMediaError('Camera unavailable — continuing with audio only.');
-          } catch {
-            setMediaError(
-              'Camera/microphone access was denied or unavailable. You can still stay in the call to see and hear the other side.'
-            );
+            stream = await navigator.mediaDevices.getUserMedia(attempt.constraints);
+            if (attempt.note) setMediaError(attempt.note);
+            break;
+          } catch (err) {
+            lastMediaErr = err;
           }
         }
+
+        if (!stream && lastMediaErr) {
+          const isDenied =
+            lastMediaErr.name === 'NotAllowedError' || lastMediaErr.name === 'PermissionDeniedError';
+          setMediaError(
+            isDenied
+              ? 'Camera/microphone permission is blocked in your browser. Click the site settings / lock icon next to the URL, allow Camera & Microphone, and reload.'
+              : `Could not access camera/microphone (${lastMediaErr.name || 'device error'}). You can still receive audio/video from the other side.`
+          );
+        }
+
         if (stream) {
           localStreamRef.current = stream;
           setLocalStream(stream);
