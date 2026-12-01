@@ -21,12 +21,13 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
   const [paying, setPaying] = useState(false);
   const [payMethod, setPayMethod] = useState('upi');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
 
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const endedRef = useRef(false);
 
-  const peerUserId = doctor?.userId ? String(doctor.userId) : null;
+  const peerUserId = String(doctor?.userId?._id || doctor?.userId || '') || null;
 
   const rtc = useEmergencyRTC({
     callId,
@@ -103,9 +104,16 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
   }, [rtc.localStream, videoActive, callState]);
 
   useEffect(() => {
-    if (remoteVideoRef.current && rtc.remoteStream) {
-      remoteVideoRef.current.srcObject = rtc.remoteStream;
-      remoteVideoRef.current.play?.().catch(() => {});
+    const el = remoteVideoRef.current;
+    if (el && rtc.remoteStream) {
+      el.srcObject = rtc.remoteStream;
+      el.play?.()
+        .then(() => setAudioBlocked(false))
+        .catch(() => {
+          el.muted = true;
+          setAudioBlocked(true);
+          el.play?.().catch(() => {});
+        });
     }
   }, [rtc.remoteStream, callState]);
 
@@ -275,13 +283,30 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
               {/* Doctor Main Video Feed (real remote WebRTC stream) */}
               <div className="doctor-video-feed">
                 {rtc.remoteStream ? (
-                  <video
-                    ref={remoteVideoRef}
-                    autoPlay
-                    playsInline
-                    className="remote-video-element"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#090d16' }}
-                  />
+                  <>
+                    <video
+                      ref={remoteVideoRef}
+                      autoPlay
+                      playsInline
+                      className="remote-video-element"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#090d16' }}
+                    />
+                    {audioBlocked && (
+                      <button
+                        type="button"
+                        className="button button-primary button-sm"
+                        style={{ position: 'absolute', bottom: '14px', left: '14px', zIndex: 5 }}
+                        onClick={() => {
+                          if (remoteVideoRef.current) {
+                            remoteVideoRef.current.muted = false;
+                            remoteVideoRef.current.play?.().then(() => setAudioBlocked(false)).catch(() => {});
+                          }
+                        }}
+                      >
+                        Tap to Unmute Doctor Audio
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <div className="remote-doctor-visual">
                     <img
@@ -333,6 +358,12 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
 
             {rtc.mediaError && (
               <div className="auth-error" style={{ margin: '8px 14px' }}>{rtc.mediaError}</div>
+            )}
+
+            {rtc.peerStatus === 'failed' && (
+              <div className="auth-error" style={{ margin: '8px 14px' }}>
+                Video/audio connection failed across networks. Open Diagnostics below — if TURN relay is missing, configure METERED_API_KEY + METERED_APP_NAME (or TURN_HOST) on Render.
+              </div>
             )}
 
             {/* In-call extras: live diagnostics + prescription (doctor) */}

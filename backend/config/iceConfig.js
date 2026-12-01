@@ -6,21 +6,22 @@
  * college Wi-Fi, NAT, CGNAT) - which is exactly the case where a call
  * "connects" but shows no audio or video.
  *
- * Configure a real TURN server in backend/.env (see .env.example). The
- * free OpenRelay project (https://openrelay.metered.ca) is used as a
- * zero-config fallback so cross-network calls work out of the box.
+ * Configure either:
+ *   1. METERED_APP_NAME + METERED_API_KEY (free 20 GB/mo dynamic TURN API from metered.ca)
+ *   2. TURN_HOST + TURN_USERNAME + TURN_CREDENTIAL (your own coturn / TURN server)
  */
 
-// Google public STUN (fast, no credentials)
+// Public STUN servers (fast, no credentials)
 const stunServer = {
   urls: [
     'stun:stun.l.google.com:19302',
     'stun:stun1.l.google.com:19302',
     'stun:stun2.l.google.com:19302',
+    'stun:stun.cloudflare.com:3478',
   ],
 };
 
-// OpenRelay free TURN (open, rate-limited — good enough for demos/viva)
+// Legacy public OpenRelay fallback (kept as last resort when no TURN env vars are set)
 const openRelayTurn = {
   urls: [
     'turn:openrelay.metered.ca:80',
@@ -31,28 +32,61 @@ const openRelayTurn = {
   credential: 'openrelayproject',
 };
 
-const ICE_SERVERS = [stunServer];
+function getStaticIceServers() {
+  const servers = [stunServer];
 
-// Own TURN server takes precedence over the free public relay when configured
-if (process.env.TURN_HOST) {
-  const hosts = process.env.TURN_HOST.split(',')
-    .map((h) => h.trim())
-    .filter(Boolean);
+  if (process.env.TURN_HOST) {
+    const hosts = process.env.TURN_HOST.split(',')
+      .map((h) => h.trim())
+      .filter(Boolean);
 
-  ICE_SERVERS.push({
-    urls: hosts.flatMap((host) => [
-      `turn:${host}:${process.env.TURN_PORT || 3478}`,
-      `turns:${host}:${process.env.TURNS_PORT || 5349}`,
-    ]),
-    username: process.env.TURN_USERNAME || '',
-    credential: process.env.TURN_CREDENTIAL || '',
-  });
-} else {
-  ICE_SERVERS.push(openRelayTurn);
+    servers.push({
+      urls: hosts.flatMap((host) => [
+        `turn:${host}:${process.env.TURN_PORT || 3478}`,
+        `turns:${host}:${process.env.TURNS_PORT || 5349}`,
+      ]),
+      username: process.env.TURN_USERNAME || '',
+      credential: process.env.TURN_CREDENTIAL || '',
+    });
+  } else {
+    servers.push(openRelayTurn);
+  }
+
+  return servers;
+}
+
+let cachedDynamicIce = null;
+let cachedDynamicExpiresAt = 0;
+
+export async function fetchDynamicIceServers() {
+  const meteredKey = process.env.METERED_API_KEY?.trim();
+  const meteredDomain = (process.env.METERED_DOMAIN || (process.env.METERED_APP_NAME ? `${process.env.METERED_APP_NAME}.metered.live` : '')).trim();
+
+  if (meteredKey && meteredDomain) {
+    if (cachedDynamicIce && Date.now() < cachedDynamicExpiresAt) {
+      return cachedDynamicIce;
+    }
+    try {
+      const url = `https://${meteredDomain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredKey)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          cachedDynamicIce = [stunServer, ...list];
+          cachedDynamicExpiresAt = Date.now() + 10 * 60 * 1000;
+          return cachedDynamicIce;
+        }
+      }
+    } catch (err) {
+      console.warn('Metered dynamic TURN lookup failed, using static ICE config:', err.message);
+    }
+  }
+
+  return getStaticIceServers();
 }
 
 export function getIceServers() {
-  return ICE_SERVERS;
+  return cachedDynamicIce || getStaticIceServers();
 }
 
-export default ICE_SERVERS;
+export default getStaticIceServers();

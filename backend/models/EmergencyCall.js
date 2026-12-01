@@ -153,6 +153,23 @@ const emergencyCallSchema = new mongoose.Schema(
       default: 60,
     },
 
+    // ── WebRTC REST signaling fallback buffer ──────────────────────────
+    // Mirrors Socket.io webrtc:signal events so calls still connect even if
+    // a socket drops or misses an early SDP offer/answer/ICE candidate.
+    rtcSignals: {
+      type: [
+        {
+          seq: { type: Number, required: true },
+          msgId: { type: String, default: '' },
+          fromUserId: { type: String, required: true },
+          toUserId: { type: String, default: '' },
+          data: { type: mongoose.Schema.Types.Mixed, required: true },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
+
     // ── E-prescription issued during / right after the call ────────────
     prescription: {
       diagnosis: { type: String, default: '' },

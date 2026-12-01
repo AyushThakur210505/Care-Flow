@@ -58,11 +58,12 @@ export function initSocket(httpServer) {
 
     // Relay WebRTC offer / answer / ICE candidates between the two peers,
     // addressed by the target user's id (delivered to their personal room)
-    socket.on('webrtc:signal', ({ callId, toUserId, data }) => {
+    socket.on('webrtc:signal', ({ callId, toUserId, msgId, data }) => {
       if (!callId || !toUserId || !data) return;
       ioInstance.to(`user:${toUserId}`).emit('webrtc:signal', {
         callId,
         fromUserId: socket.user.id,
+        msgId: msgId || '',
         data,
       });
     });

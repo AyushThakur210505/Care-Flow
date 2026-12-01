@@ -11,6 +11,8 @@ import {
   payEmergencyDue,
   getEmergencyHistory,
   getEmergencyCallStatus,
+  postEmergencySignal,
+  getEmergencySignals,
   getDoctorActiveEmergencyCall,
   getEmergencyQueueStatus,
   getIceServerConfig,
@@ -31,6 +33,8 @@ router.get('/doctor/active-call', protect, authorizeRoles('doctor'), getDoctorAc
 router.get('/history', protect, getEmergencyHistory);
 router.get('/queue/:id', protect, authorizeRoles('patient'), getEmergencyQueueStatus);
 router.get('/:id/status', protect, getEmergencyCallStatus);
+router.get('/:id/signals', protect, getEmergencySignals);
+router.post('/:id/signal', protect, postEmergencySignal);
 
 router.post('/start-call', protect, authorizeRoles('patient'), startEmergencyCall);
 router.post('/:id/accept', protect, authorizeRoles('doctor'), acceptEmergencyCall);

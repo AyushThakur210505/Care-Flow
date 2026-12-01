@@ -3,7 +3,7 @@ import Doctor from '../models/Doctor.js';
 import User from '../models/User.js';
 import { sendEmergencyCallReceiptEmail, sendEmergencyPrescriptionEmail } from '../utils/emailService.js';
 import { isUserOnline, getIO } from '../config/socket.js';
-import { getIceServers } from '../config/iceConfig.js';
+import { getIceServers, fetchDynamicIceServers } from '../config/iceConfig.js';
 import { combineWithAiUrgency } from '../utils/urgencyScoring.js';
 import { callFreeLlmApi, callGeminiApi } from './aiController.js';
 
@@ -246,13 +246,15 @@ export const assignQueuedCalls = async () => {
 // @access  Private
 export const getIceServerConfig = async (req, res) => {
   try {
-    const servers = getIceServers();
+    const servers = await fetchDynamicIceServers();
     res.json({
       iceServers: servers,
-      configured: servers.some((s) => (s.urls || []).some((u) => !u.includes('openrelay'))),
-      note: process.env.TURN_HOST
+      configured: servers.some((s) => (s.urls || []).some((u) => !String(u).includes('openrelay'))),
+      note: process.env.METERED_API_KEY
+        ? 'Using Metered dynamic TURN credentials.'
+        : process.env.TURN_HOST
         ? 'Using your configured TURN server.'
-        : 'Using Google STUN + OpenRelay free TURN. Set TURN_HOST in backend/.env for a private relay.',
+        : 'Using public STUN + fallback TURN. Set METERED_API_KEY + METERED_APP_NAME (or TURN_HOST) for reliable cross-network video.',
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -268,6 +270,7 @@ export const getEmergencyDiagnostics = async (req, res) => {
     const activeCalls = await EmergencyCall.countDocuments({ status: { $in: ['calling', 'connected', 'queued'] } });
     const queuedCount = await EmergencyCall.countDocuments({ status: 'queued' });
     const dutyDoctors = await Doctor.countDocuments(DUTY_FILTER);
+    const iceServers = await fetchDynamicIceServers();
 
     res.json({
       restApiLive: true,
@@ -275,7 +278,7 @@ export const getEmergencyDiagnostics = async (req, res) => {
       activeCalls,
       queuedCalls: queuedCount,
       doctorsOnDuty: dutyDoctors,
-      iceServers: getIceServers().map((s) => ({ urls: s.urls, secured: Boolean(s.username) })),
+      iceServers: iceServers.map((s) => ({ urls: s.urls, secured: Boolean(s.username) })),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -1050,6 +1053,98 @@ export const getEmergencyCallStatus = async (req, res) => {
       connectedAt: call.connectedAt || null,
       endTime: call.endTime || null,
       waiverReason: call.waiverReason || '',
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Store & relay a WebRTC signal (REST fallback alongside Socket.io)
+// @route   POST /api/emergency/:id/signal
+// @access  Private
+export const postEmergencySignal = async (req, res) => {
+  try {
+    const { data, msgId = '' } = req.body;
+    if (!data) return res.status(400).json({ message: 'Signal data is required.' });
+
+    const call = await EmergencyCall.findById(req.params.id).populate('doctorId', 'userId');
+    if (!call) return res.status(404).json({ message: 'Emergency call not found.' });
+
+    const doctorUserId = extractId(call.doctorId?.userId);
+    const patientUserId = String(call.patientId);
+    const senderId = String(req.user._id);
+
+    let toUserId = null;
+    if (senderId === patientUserId) {
+      toUserId = doctorUserId;
+    } else if (senderId === doctorUserId) {
+      toUserId = patientUserId;
+    } else {
+      return res.status(403).json({ message: 'Not authorised to signal on this call.' });
+    }
+
+    const seq = (call.rtcSignals?.length || 0) + 1;
+    await EmergencyCall.updateOne(
+      { _id: call._id },
+      {
+        $push: {
+          rtcSignals: {
+            $each: [{ seq, msgId: String(msgId), fromUserId: senderId, toUserId: String(toUserId || ''), data }],
+            $slice: -120,
+          },
+        },
+      }
+    );
+
+    const io = getIO();
+    if (io && toUserId) {
+      io.to(`user:${toUserId}`).emit('webrtc:signal', {
+        callId: String(call._id),
+        fromUserId: senderId,
+        msgId: String(msgId),
+        data,
+      });
+    }
+
+    res.status(201).json({ ok: true, seq });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Fetch WebRTC signals addressed to the caller after a given sequence number
+// @route   GET /api/emergency/:id/signals
+// @access  Private
+export const getEmergencySignals = async (req, res) => {
+  try {
+    const afterSeq = Number(req.query.after || 0);
+    const call = await EmergencyCall.findById(req.params.id)
+      .select('patientId doctorId rtcSignals status')
+      .populate('doctorId', 'userId')
+      .lean();
+
+    if (!call) return res.status(404).json({ message: 'Emergency call not found.' });
+
+    const doctorUserId = extractId(call.doctorId?.userId);
+    const patientUserId = String(call.patientId);
+    const requesterId = String(req.user._id);
+
+    if (requesterId !== patientUserId && requesterId !== doctorUserId) {
+      return res.status(403).json({ message: 'Not authorised.' });
+    }
+
+    const signals = (call.rtcSignals || []).filter(
+      (s) => s.seq > afterSeq && String(s.fromUserId) !== requesterId
+    );
+
+    res.json({
+      status: call.status,
+      signals: signals.map((s) => ({
+        seq: s.seq,
+        msgId: s.msgId,
+        fromUserId: s.fromUserId,
+        data: s.data,
+      })),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

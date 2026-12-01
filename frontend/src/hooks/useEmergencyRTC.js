@@ -26,8 +26,7 @@ async function loadIceServers() {
   } catch (err) {
     console.warn('Could not load ICE server config, using STUN fallback:', err.message);
   }
-  cachedIceServers = FALLBACK_ICE_SERVERS;
-  return cachedIceServers;
+  return FALLBACK_ICE_SERVERS;
 }
 
 /**
@@ -55,6 +54,9 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
   const startedRef = useRef(false);
   const iceRestartsRef = useRef(0);
   const doneRef = useRef(false);
+  const msgCounterRef = useRef(0);
+  const seenSignalIdsRef = useRef(new Set());
+  const lastSeqRef = useRef(0);
 
   // Diagnostics surfaced to the calling modal
   const [iceState, setIceState] = useState('new'); // new|gathering|complete|failed
@@ -63,12 +65,16 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
 
   const sendSignal = useCallback(
     (data) => {
+      if (!callId || !data) return;
+      const msgId = `${role || 'peer'}-${Date.now()}-${++msgCounterRef.current}`;
       const socket = getSocket();
-      if (socket && peerUserId) {
-        socket.emit('webrtc:signal', { callId, toUserId: peerUserId, data });
+      if (socket?.connected && peerUserId) {
+        socket.emit('webrtc:signal', { callId, toUserId: peerUserId, msgId, data });
       }
+      // Always persist & relay through REST as a guaranteed fallback if Socket.io drops or misses
+      api.post(`/emergency/${callId}/signal`, { msgId, data }).catch(() => {});
     },
-    [callId, peerUserId]
+    [callId, peerUserId, role]
   );
 
   const teardown = useCallback(() => {
@@ -170,25 +176,24 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       if (stream) {
         stream.getTracks().forEach((track) => pc.addTrack(track, stream));
       }
-      // Ensure both directions can always receive remote audio & video even if local hardware is missing
-      if (!hasAudio) {
-        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch { /* noop */ }
-      }
-      if (!hasVideo) {
-        try { pc.addTransceiver('video', { direction: 'recvonly' }); } catch { /* noop */ }
+      // Ensure caller's offer includes audio & video m-lines even if local hardware is missing
+      if (role === 'caller') {
+        if (!hasAudio) {
+          try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch { /* noop */ }
+        }
+        if (!hasVideo) {
+          try { pc.addTransceiver('video', { direction: 'recvonly' }); } catch { /* noop */ }
+        }
       }
 
       pc.ontrack = (event) => {
-        if (event.streams && event.streams[0]) {
-          remoteStreamRef.current = event.streams[0];
-          setRemoteStream(event.streams[0]);
-        } else if (event.track) {
-          if (!remoteStreamRef.current) {
-            remoteStreamRef.current = new MediaStream();
-          }
-          remoteStreamRef.current.addTrack(event.track);
-          setRemoteStream(new MediaStream(remoteStreamRef.current.getTracks()));
+        const incomingStream = (event.streams && event.streams[0]) || remoteStreamRef.current || new MediaStream();
+        if (event.track && !incomingStream.getTracks().some((t) => t.id === event.track.id)) {
+          incomingStream.addTrack(event.track);
         }
+        remoteStreamRef.current = incomingStream;
+        // Clone stream wrapper so React updates video/audio bindings on every new track
+        setRemoteStream(new MediaStream(incomingStream.getTracks()));
       };
 
       pc.onicecandidate = (event) => {
@@ -268,8 +273,12 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
   }, [processSignalOnPc, sendSignal]);
 
   const handleSignal = useCallback(
-    async (data) => {
+    async (data, msgId = '') => {
       if (doneRef.current || !data) return;
+      if (msgId) {
+        if (seenSignalIdsRef.current.has(msgId)) return;
+        seenSignalIdsRef.current.add(msgId);
+      }
       const pc = pcRef.current;
       if (!pc) {
         pendingSignalsRef.current.push(data);
@@ -314,7 +323,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
 
     const onSignal = (msg) => {
       if (String(msg?.callId) !== String(callId)) return;
-      handleSignal(msg.data);
+      handleSignal(msg.data, msg.msgId);
     };
 
     socket.on('webrtc:signal', onSignal);
@@ -322,6 +331,35 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       socket.off('webrtc:signal', onSignal);
     };
   }, [callId, active, handleSignal]);
+
+  // REST signaling poll fallback (guarantees SDP/ICE delivery even if Socket.io drops on Render)
+  useEffect(() => {
+    if (!active || !callId) return undefined;
+    let cancelled = false;
+
+    const pollSignals = async () => {
+      if (cancelled || doneRef.current) return;
+      try {
+        const { data } = await api.get(`/emergency/${callId}/signals?after=${lastSeqRef.current}`);
+        if (cancelled || doneRef.current) return;
+        const list = Array.isArray(data?.signals) ? data.signals : [];
+        for (const sig of list) {
+          if (sig.seq > lastSeqRef.current) lastSeqRef.current = sig.seq;
+          await handleSignal(sig.data, sig.msgId || `seq-${sig.seq}`);
+        }
+      } catch {
+        /* ignore transient poll failures */
+      }
+    };
+
+    pollSignals();
+    const delayMs = peerStatus === 'connected' ? 4000 : 1200;
+    const timer = setInterval(pollSignals, delayMs);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [active, callId, peerStatus, handleSignal]);
 
   // Full cleanup when the modal unmounts (reset doneRef on mount for React StrictMode)
   useEffect(() => {
