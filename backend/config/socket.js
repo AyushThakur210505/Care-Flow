@@ -10,10 +10,9 @@ const onlineUsers = new Map();
 export function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: process.env.FRONTEND_URL
-        ? process.env.FRONTEND_URL.split(',')
-        : '*',
+      origin: true,
       methods: ['GET', 'POST'],
+      credentials: true,
     },
   });
 

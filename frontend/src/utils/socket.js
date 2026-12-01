@@ -5,6 +5,7 @@ import { API_BASE_URL } from './api';
 export const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || API_BASE_URL).trim().replace(/\/api\/?$/, '').replace(/\/+$/, '');
 
 let socket = null;
+let socketToken = null;
 
 function readToken() {
   try {
@@ -20,15 +21,19 @@ export function connectSocket() {
   const token = readToken();
   if (!token) return null;
 
-  if (socket?.connected) return socket;
+  if (socket && socketToken === token && (socket.connected || socket.active)) {
+    return socket;
+  }
   if (socket) socket.disconnect();
 
+  socketToken = token;
   socket = io(SOCKET_URL, {
     auth: { token },
-    transports: ['websocket', 'polling'],
+    transports: ['polling', 'websocket'],
     reconnection: true,
-    reconnectionAttempts: 10,
-    reconnectionDelay: 2000,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1500,
+    reconnectionDelayMax: 10000,
   });
 
   socket.on('connect_error', (err) => {
@@ -46,5 +51,6 @@ export function disconnectSocket() {
   if (socket) {
     socket.disconnect();
     socket = null;
+    socketToken = null;
   }
 }

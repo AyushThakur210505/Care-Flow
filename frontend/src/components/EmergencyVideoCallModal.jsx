@@ -59,6 +59,33 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callId]);
 
+  // Fallback polling while waiting, in case call:accepted / call:ended socket event was missed
+  useEffect(() => {
+    if (callState !== 'waiting' || !callId) return undefined;
+    let cancelled = false;
+
+    const pollStatus = async () => {
+      try {
+        const { data } = await api.get(`/emergency/${callId}/status`);
+        if (cancelled || endedRef.current) return;
+        if (data?.status === 'connected') {
+          setCallState('connected');
+        } else if (data?.status === 'cancelled' || data?.status === 'completed') {
+          handlePeerEnded('declined');
+        }
+      } catch {
+        /* ignore transient poll error */
+      }
+    };
+
+    const timer = setInterval(pollStatus, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callState, callId]);
+
   // Once connected, the patient (caller) starts the WebRTC handshake
   useEffect(() => {
     if (callState === 'connected') {
@@ -71,12 +98,14 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
   useEffect(() => {
     if (localVideoRef.current && rtc.localStream) {
       localVideoRef.current.srcObject = rtc.localStream;
+      localVideoRef.current.play?.().catch(() => {});
     }
-  }, [rtc.localStream, videoActive]);
+  }, [rtc.localStream, videoActive, callState]);
 
   useEffect(() => {
     if (remoteVideoRef.current && rtc.remoteStream) {
       remoteVideoRef.current.srcObject = rtc.remoteStream;
+      remoteVideoRef.current.play?.().catch(() => {});
     }
   }, [rtc.remoteStream, callState]);
 

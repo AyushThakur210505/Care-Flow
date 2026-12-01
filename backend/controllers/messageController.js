@@ -1,7 +1,9 @@
 import Message from '../models/Message.js';
+import Appointment from '../models/Appointment.js';
 import EmergencyCall from '../models/EmergencyCall.js';
 import Doctor from '../models/Doctor.js';
 import User from '../models/User.js';
+import { getIO } from '../config/socket.js';
 
 /**
  * List conversations for the logged-in user.
@@ -14,7 +16,7 @@ export const listConversations = async (req, res) => {
     if (isDoctor) {
       const doctor = await Doctor.findOne({ userId: req.user._id });
       if (!doctor) {
-        return res.status(404).json({ message: 'Doctor profile not found.' });
+        return res.json([]);
       }
 
       const appointmentPatientIds = await Appointment.find({ doctorId: doctor._id }).distinct('userId');
@@ -119,9 +121,11 @@ export const listContacts = async (req, res) => {
 
     if (isDoctor) {
       const doctor = await Doctor.findOne({ userId: req.user._id });
-      if (!doctor) return res.status(404).json({ message: 'Doctor profile not found.' });
+      if (!doctor) return res.json([]);
 
-      const patientIds = await Appointment.find({ doctorId: doctor._id }).distinct('userId');
+      const apptPatientIds = await Appointment.find({ doctorId: doctor._id }).distinct('userId');
+      const msgPatientIds = await Message.find({ doctorId: doctor._id }).distinct('patientId');
+      const patientIds = [...new Set([...apptPatientIds.map(String), ...msgPatientIds.map(String)])];
       const patients = await User.find({ _id: { $in: patientIds } }).select('name email profilePhoto').lean();
       return res.json(patients.map(p => ({ id: p._id, name: p.name, email: p.email, profilePhoto: p.profilePhoto })));
     }
@@ -196,8 +200,8 @@ export const listMessages = async (req, res) => {
  */
 export const sendMessage = async (req, res) => {
   try {
-    const { participantId, text } = req.body;
-    const userId = req.user._id;
+    const participantId = req.params.participantId || req.body.participantId;
+    const { text } = req.body;
 
     if (!participantId || !text?.trim()) {
       return res.status(400).json({
@@ -208,17 +212,22 @@ export const sendMessage = async (req, res) => {
     const isDoctor = req.user.role === 'doctor';
 
     let message;
+    let recipientUserId;
     if (isDoctor) {
+      const doctor = await Doctor.findOne({ userId: req.user._id });
+      if (!doctor) return res.status(404).json({ message: 'Doctor profile not found.' });
+
       const patient = await User.findById(participantId);
       if (!patient) return res.status(404).json({ message: 'Patient not found.' });
 
       message = await Message.create({
         patientId: patient._id,
-        doctorId: req.user._id,
+        doctorId: doctor._id,
         senderId: req.user._id,
         recipientId: patient._id,
         text: text.trim(),
       });
+      recipientUserId = String(patient._id);
     } else {
       const doctor = await Doctor.findById(participantId).populate('userId', '_id name');
       if (!doctor?.userId?._id) return res.status(404).json({ message: 'Doctor not found.' });
@@ -230,10 +239,11 @@ export const sendMessage = async (req, res) => {
         recipientId: doctor.userId._id,
         text: text.trim(),
       });
+      recipientUserId = String(doctor.userId._id);
     }
 
     // Emit new message to partner via Socket.io
-    emitNewMessage(participantId, { text: text.trim(), messageId: message._id });
+    emitNewMessage(recipientUserId, { text: text.trim(), messageId: message._id }).catch(() => {});
 
     const populated = await message.populate('senderId', 'name role profilePhoto');
     res.status(201).json(populated);
@@ -253,10 +263,13 @@ export const markAsRead = async (req, res) => {
     const isDoctor = req.user.role === 'doctor';
 
     if (isDoctor) {
-      await Message.updateMany(
-        { patientId: participantId, doctorId: req.user._id, recipientId: userId, readAt: null },
-        { $set: { readAt: new Date() } }
-      );
+      const doctor = await Doctor.findOne({ userId: req.user._id });
+      if (doctor) {
+        await Message.updateMany(
+          { patientId: participantId, doctorId: doctor._id, recipientId: userId, readAt: null },
+          { $set: { readAt: new Date() } }
+        );
+      }
     } else {
       await Message.updateMany(
         { patientId: userId, doctorId: participantId, recipientId: userId, readAt: null },
@@ -265,7 +278,7 @@ export const markAsRead = async (req, res) => {
     }
 
     // Emit updated unread count
-    emitUnredCountUpdate(userId);
+    emitUnredCountUpdate(userId).catch(() => {});
 
     res.json({ success: true });
   } catch (error) {
@@ -359,12 +372,8 @@ export const emitEmergencyMessage = async (callId, { text, senderId }) => {
  * Recompute unread counters for all active conversations.
  * Called on scheduler tick.
  */
-export const recomputeUnreadCounters = async () => {
+export const recomputeUnreadCounters = async (userId) => {
   const io = getIO();
-  if (!io) return;
-  const count = await Message.countDocuments({
-    recipientId: req.user._id,
-    readAt: null,
-  });
-  emitUnredCountUpdate(req.user._id);
+  if (!io || !userId) return;
+  emitUnredCountUpdate(userId).catch(() => {});
 };

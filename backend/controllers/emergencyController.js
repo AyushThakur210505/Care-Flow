@@ -1027,6 +1027,35 @@ export const cancelEmergencyCallHandler = async (req, res) => {
   }
 };
 
+// @desc    Lightweight call status lookup (fallback if Socket.io missed call:accepted / call:ended)
+// @route   GET /api/emergency/:id/status
+// @access  Private
+export const getEmergencyCallStatus = async (req, res) => {
+  try {
+    const call = await EmergencyCall.findById(req.params.id).select(
+      'patientId doctorId status connectedAt endTime waiverReason emergencyFee paymentStatus'
+    );
+    if (!call) return res.status(404).json({ message: 'Emergency call not found.' });
+
+    const doctor = await Doctor.findOne({ userId: req.user._id }).select('_id');
+    const isDoctor = doctor && extractId(call.doctorId) === String(doctor._id);
+    const isPatient = String(call.patientId) === String(req.user._id);
+    if (!isDoctor && !isPatient) {
+      return res.status(403).json({ message: 'Not authorised.' });
+    }
+
+    res.json({
+      callId: call._id,
+      status: call.status,
+      connectedAt: call.connectedAt || null,
+      endTime: call.endTime || null,
+      waiverReason: call.waiverReason || '',
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Get doctor active emergency call
 // @route   GET /api/emergency/doctor/active-call
 // @access  Private/Doctor

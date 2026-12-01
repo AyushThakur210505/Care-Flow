@@ -120,12 +120,14 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
   useEffect(() => {
     if (doctorVideoRef.current && rtc.localStream) {
       doctorVideoRef.current.srcObject = rtc.localStream;
+      doctorVideoRef.current.play?.().catch(() => {});
     }
-  }, [rtc.localStream, videoActive]);
+  }, [rtc.localStream, videoActive, callState]);
 
   useEffect(() => {
     if (patientVideoRef.current && rtc.remoteStream) {
       patientVideoRef.current.srcObject = rtc.remoteStream;
+      patientVideoRef.current.play?.().catch(() => {});
     }
   }, [rtc.remoteStream, callState]);
 
@@ -145,13 +147,14 @@ export default function DoctorIncomingEmergencyModal({ incomingCall, onDismiss, 
       return;
     }
 
-    // Tell the waiting patient we joined, then prepare to receive their offer
+    setCallState('connected');
+    await rtc.beginAsCallee();
+
+    // Tell the waiting patient we joined and our RTCPeerConnection is ready
     const socket = getSocket();
     if (socket && peerUserId) {
       socket.emit('call:accepted', { callId, toUserId: peerUserId });
     }
-    rtc.beginAsCallee();
-    setCallState('connected');
   };
 
   const toggleMic = () => {

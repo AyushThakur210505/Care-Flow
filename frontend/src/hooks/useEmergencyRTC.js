@@ -48,7 +48,10 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
 
   const pcRef = useRef(null);
   const localStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
   const pendingCandidatesRef = useRef([]);
+  const pendingSignalsRef = useRef([]);
+  const creatingPcPromiseRef = useRef(null);
   const startedRef = useRef(false);
   const iceRestartsRef = useRef(0);
   const doneRef = useRef(false);
@@ -70,8 +73,11 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
 
   const teardown = useCallback(() => {
     doneRef.current = true;
+    creatingPcPromiseRef.current = null;
     if (pcRef.current) {
       pcRef.current.onconnectionstatechange = null;
+      pcRef.current.ontrack = null;
+      pcRef.current.onicecandidate = null;
       pcRef.current.close();
       pcRef.current = null;
     }
@@ -79,110 +85,20 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       localStreamRef.current.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     }
+    remoteStreamRef.current = null;
     pendingCandidatesRef.current = [];
+    pendingSignalsRef.current = [];
   }, []);
 
-  const createPeerConnection = useCallback(async () => {
-    if (pcRef.current || doneRef.current) return pcRef.current;
-
-    let stream = localStreamRef.current;
-    if (!stream) {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        localStreamRef.current = stream;
-        setLocalStream(stream);
-      } catch (err) {
-        setMediaError(
-          'Camera/microphone access was denied. You can still stay in the call, but the other side will not see or hear you.'
-        );
-      }
-    }
-
-    const iceServers = await loadIceServers();
-    if (doneRef.current) return null;
-    setHasTurn(iceServers.some((s) => (s.urls || []).some((u) => u.startsWith('turn'))));
-
-    const pc = new RTCPeerConnection({ iceServers });
-    pcRef.current = pc;
-
-    if (stream) {
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-    }
-
-    pc.ontrack = (event) => {
-      if (event.streams && event.streams[0]) {
-        setRemoteStream(event.streams[0]);
-      }
-    };
-
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        const candidate = event.candidate.candidate || '';
-        const type = candidate.includes('relay')
-          ? 'TURN'
-          : candidate.includes('srflx')
-          ? 'STUN'
-          : 'host';
-        setIceDetails((prev) => [...prev.slice(-9), { type, at: new Date().toLocaleTimeString() }]);
-        sendSignal({ candidate: event.candidate });
-      } else {
-        setIceState('complete');
-      }
-    };
-
-    pc.onicegatheringstatechange = () => {
-      setIceState(pc.iceGatheringState);
-    };
-
-    pc.oniceconnectionstatechange = () => {
-      const state = pc.iceConnectionState;
-      if (state === 'failed') setIceState('failed');
-      if (state === 'disconnected') setIceState('reconnecting');
-    };
-
-    pc.onconnectionstatechange = () => {
-      const state = pc.connectionState;
-      if (doneRef.current) return;
-      if (state === 'connected') {
-        setPeerStatus('connected');
-        setQuality('good');
-      } else if (state === 'connecting') {
-        setPeerStatus((prev) => (prev === 'connected' ? 'reconnecting' : 'negotiating'));
-      } else if (state === 'disconnected') {
-        setPeerStatus('reconnecting');
-        setQuality((q) => (q === 'good' ? 'interfered' : q));
-        try {
-          pc.restartIce();
-        } catch {
-          /* noop */
-        }
-      } else if (state === 'failed') {
-        if (iceRestartsRef.current < 2) {
-          iceRestartsRef.current += 1;
-          setPeerStatus('reconnecting');
-          setQuality('interfered');
-          try {
-            pc.restartIce();
-            return;
-          } catch {
-            /* fall through */
-          }
-        }
-        setPeerStatus('failed');
-        setQuality('dropped');
-      }
-    };
-
-    return pc;
-  }, [sendSignal]);
-
-  const handleSignal = useCallback(
-    async (data) => {
-      const pc = pcRef.current;
-      if (!pc || doneRef.current) return;
+  const processSignalOnPc = useCallback(
+    async (pc, data) => {
+      if (!pc || doneRef.current || !data) return;
 
       try {
         if (data.offer) {
+          if (pc.signalingState !== 'stable') {
+            await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+          }
           await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
           for (const cand of pendingCandidatesRef.current) {
             await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
@@ -193,11 +109,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
           sendSignal({ answer });
           setPeerStatus((prev) => (prev === 'connected' ? prev : 'negotiating'));
         } else if (data.answer) {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-          for (const cand of pendingCandidatesRef.current) {
-            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          if (pc.signalingState === 'have-local-offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            for (const cand of pendingCandidatesRef.current) {
+              await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+            }
+            pendingCandidatesRef.current = [];
           }
-          pendingCandidatesRef.current = [];
         } else if (data.candidate) {
           if (pc.remoteDescription) {
             await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
@@ -210,6 +128,156 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
       }
     },
     [sendSignal]
+  );
+
+  const createPeerConnection = useCallback(async () => {
+    if (pcRef.current) return pcRef.current;
+    if (doneRef.current) return null;
+    if (creatingPcPromiseRef.current) return creatingPcPromiseRef.current;
+
+    creatingPcPromiseRef.current = (async () => {
+      let stream = localStreamRef.current;
+      if (!stream && navigator.mediaDevices?.getUserMedia) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        } catch {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            setMediaError('Camera unavailable — continuing with audio only.');
+          } catch {
+            setMediaError(
+              'Camera/microphone access was denied or unavailable. You can still stay in the call to see and hear the other side.'
+            );
+          }
+        }
+        if (stream) {
+          localStreamRef.current = stream;
+          setLocalStream(stream);
+        }
+      }
+
+      const iceServers = await loadIceServers();
+      if (doneRef.current) {
+        stream?.getTracks().forEach((t) => t.stop());
+        return null;
+      }
+      setHasTurn(iceServers.some((s) => (s.urls || []).some((u) => u.startsWith('turn'))));
+
+      const pc = new RTCPeerConnection({ iceServers });
+
+      const hasAudio = Boolean(stream?.getAudioTracks().length);
+      const hasVideo = Boolean(stream?.getVideoTracks().length);
+      if (stream) {
+        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      }
+      // Ensure both directions can always receive remote audio & video even if local hardware is missing
+      if (!hasAudio) {
+        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch { /* noop */ }
+      }
+      if (!hasVideo) {
+        try { pc.addTransceiver('video', { direction: 'recvonly' }); } catch { /* noop */ }
+      }
+
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          remoteStreamRef.current = event.streams[0];
+          setRemoteStream(event.streams[0]);
+        } else if (event.track) {
+          if (!remoteStreamRef.current) {
+            remoteStreamRef.current = new MediaStream();
+          }
+          remoteStreamRef.current.addTrack(event.track);
+          setRemoteStream(new MediaStream(remoteStreamRef.current.getTracks()));
+        }
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          const candidate = event.candidate.candidate || '';
+          const type = candidate.includes('relay')
+            ? 'TURN'
+            : candidate.includes('srflx')
+            ? 'STUN'
+            : 'host';
+          setIceDetails((prev) => [...prev.slice(-9), { type, at: new Date().toLocaleTimeString() }]);
+          sendSignal({ candidate: event.candidate });
+        } else {
+          setIceState('complete');
+        }
+      };
+
+      pc.onicegatheringstatechange = () => {
+        setIceState(pc.iceGatheringState);
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const state = pc.iceConnectionState;
+        if (state === 'failed') setIceState('failed');
+        if (state === 'disconnected') setIceState('reconnecting');
+      };
+
+      pc.onconnectionstatechange = () => {
+        const state = pc.connectionState;
+        if (doneRef.current) return;
+        if (state === 'connected') {
+          setPeerStatus('connected');
+          setQuality('good');
+        } else if (state === 'connecting') {
+          setPeerStatus((prev) => (prev === 'connected' ? 'reconnecting' : 'negotiating'));
+        } else if (state === 'disconnected') {
+          setPeerStatus('reconnecting');
+          setQuality((q) => (q === 'good' ? 'interfered' : q));
+          try {
+            pc.restartIce();
+          } catch {
+            /* noop */
+          }
+        } else if (state === 'failed') {
+          if (iceRestartsRef.current < 2) {
+            iceRestartsRef.current += 1;
+            setPeerStatus('reconnecting');
+            setQuality('interfered');
+            try {
+              pc.restartIce();
+              return;
+            } catch {
+              /* fall through */
+            }
+          }
+          setPeerStatus('failed');
+          setQuality('dropped');
+        }
+      };
+
+      pcRef.current = pc;
+
+      // Flush any early offer/ICE signals that arrived while getUserMedia / ICE config was loading
+      while (pendingSignalsRef.current.length > 0 && !doneRef.current) {
+        const nextSignal = pendingSignalsRef.current.shift();
+        await processSignalOnPc(pc, nextSignal);
+      }
+
+      return pc;
+    })();
+
+    try {
+      return await creatingPcPromiseRef.current;
+    } finally {
+      creatingPcPromiseRef.current = null;
+    }
+  }, [processSignalOnPc, sendSignal]);
+
+  const handleSignal = useCallback(
+    async (data) => {
+      if (doneRef.current || !data) return;
+      const pc = pcRef.current;
+      if (!pc) {
+        pendingSignalsRef.current.push(data);
+        return;
+      }
+      await processSignalOnPc(pc, data);
+    },
+    [processSignalOnPc]
   );
 
   // Caller creates the offer (after the callee has accepted)
@@ -234,13 +302,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
   const beginAsCallee = useCallback(async () => {
     if (startedRef.current) return;
     startedRef.current = true;
-    await createPeerConnection();
     setPeerStatus('negotiating');
+    await createPeerConnection();
   }, [createPeerConnection]);
 
-  // Subscribe to signaling for this call
+  // Subscribe to signaling for this call as soon as callId exists so early offers are buffered, never dropped
   useEffect(() => {
-    if (!active || !callId) return undefined;
+    if (!callId) return undefined;
     const socket = getSocket();
     if (!socket) return undefined;
 
@@ -253,10 +321,13 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     return () => {
       socket.off('webrtc:signal', onSignal);
     };
-  }, [active, callId, handleSignal]);
+  }, [callId, active, handleSignal]);
 
-  // Full cleanup when the modal unmounts
-  useEffect(() => teardown, [teardown]);
+  // Full cleanup when the modal unmounts (reset doneRef on mount for React StrictMode)
+  useEffect(() => {
+    doneRef.current = false;
+    return teardown;
+  }, [teardown]);
 
   const setMicEnabled = useCallback(
     (enabled) => {

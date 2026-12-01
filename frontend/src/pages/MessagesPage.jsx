@@ -124,6 +124,7 @@ export default function MessagesPage({ initialDoctorId = null, onUnreadChange })
       const { data } = await api.get('/messages/conversations');
       const list = Array.isArray(data) ? data : [];
       setConversations(list);
+      setError('');
 
       // Notify parent about total unread
       const totalUnread = list.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
