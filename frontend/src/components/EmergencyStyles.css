@@ -420,12 +420,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
   overflow-y: auto;
 }
 
 .emergency-call-window {
-  width: min(100%, 780px);
+  width: min(100%, 820px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
   background: #0f172a;
   border-radius: 20px;
   overflow: hidden;
@@ -437,6 +440,8 @@
 .call-active-container {
   display: flex;
   flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 .call-header-bar {
@@ -514,7 +519,9 @@
 
 /* Video Feed Stage */
 .video-stream-stage {
-  height: 380px;
+  height: clamp(260px, 52vh, 420px);
+  flex-shrink: 0;
+  overflow: hidden;
   background: #020617;
   position: relative;
   display: flex;

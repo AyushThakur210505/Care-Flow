@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Mic, MicOff, Video, VideoOff, PhoneOff, ShieldCheck,
   Clock, AlertTriangle, CheckCircle, CreditCard, Smartphone, Building2, X, PhoneCall, ClipboardList
@@ -28,6 +29,15 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
   const endedRef = useRef(false);
 
   const peerUserId = String(doctor?.userId?._id || doctor?.userId || '') || null;
+
+  // Lock background page scroll while the video modal is open
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   const rtc = useEmergencyRTC({
     callId,
@@ -224,7 +234,7 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
   const isFreeCall = summaryData?.paymentStatus === 'waived';
   const summaryFee = summaryData?.emergencyFee || initialFee;
 
-  return (
+  return createPortal(
     <div className="emergency-modal-backdrop">
       <div className="emergency-call-window surface">
         {callState === 'waiting' ? (
@@ -550,6 +560,7 @@ export default function EmergencyVideoCallModal({ doctor, callId, initialFee = 4
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
