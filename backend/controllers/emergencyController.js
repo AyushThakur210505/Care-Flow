@@ -1108,6 +1108,9 @@ export const postEmergencySignal = async (req, res) => {
       }
     );
 
+    const signalType = data.offer ? 'offer' : data.answer ? 'answer' : data.candidate ? 'candidate' : 'other';
+    console.log(`[RTC Signal] call=${call._id} seq=${seq} type=${signalType} from=${senderId} to=${toUserId}`);
+
     const io = getIO();
     if (io && toUserId) {
       io.to(`user:${toUserId}`).emit('webrtc:signal', {

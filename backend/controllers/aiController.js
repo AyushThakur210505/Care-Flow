@@ -252,6 +252,12 @@ export async function callFreeLlmApi(userQuery) {
     return null;
   }
 
+  // Local desktop FreeLLM proxy (127.0.0.1 / localhost) is unreachable on cloud hosts like Render/Vercel
+  const isLocalProxy = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/i.test(baseUrl.trim());
+  if (isLocalProxy && (process.env.RENDER || process.env.VERCEL || process.env.NODE_ENV === 'production')) {
+    return null;
+  }
+
   const prompt = triagePromptFor(userQuery);
 
   try {
@@ -298,8 +304,9 @@ export async function callGeminiApi(userQuery) {
   const prompt = triagePromptFor(userQuery);
 
   try {
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+      model
     )}:generateContent?key=${apiKey}`;
     const response = await fetchWithTimeout(url, {
       method: 'POST',
@@ -314,7 +321,7 @@ export async function callGeminiApi(userQuery) {
     });
 
     if (!response.ok) {
-      console.warn(`Gemini API returned status ${response.status}`);
+      console.warn(`Gemini API (${model}) returned status ${response.status}`);
       return null;
     }
 

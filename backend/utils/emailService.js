@@ -18,6 +18,8 @@ const getTransporter = () => {
     host,
     port,
     secure,
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -27,17 +29,65 @@ const getTransporter = () => {
   return transporter;
 };
 
+const dispatchViaResend = async ({ to, subject, html }) => {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return false;
+
+  const fromAddress = process.env.RESEND_FROM?.trim() || 'CareFlow Healthcare <onboarding@resend.dev>';
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: Array.isArray(to) ? to : [to],
+      subject,
+      html,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Resend HTTP ${response.status}: ${errText}`);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  console.log(`✅ [EMAIL DISPATCHED] Sent to ${to} via Resend (id: ${data.id || 'ok'}).`);
+  return true;
+};
+
 const dispatchEmail = async ({ from, to, subject, html }) => {
+  // 1. Prefer HTTPS Resend API when configured (works on Render free tier where SMTP is blocked)
+  if (process.env.RESEND_API_KEY?.trim()) {
+    try {
+      await dispatchViaResend({ to, subject, html });
+      return;
+    } catch (err) {
+      console.warn(`⚠️ [EMAIL NOTICE] Resend delivery failed: ${err.message}`);
+      // Fall back to SMTP only if not running on Render/cloud where SMTP ports are blocked
+      if (process.env.RENDER) return;
+    }
+  }
+
   const transport = getTransporter();
   if (!transport) {
-    console.log(`ℹ️ [EMAIL SERVICE] No SMTP credentials in backend/.env. Running in Development Simulation Mode.`);
-    console.log(`ℹ️ [EMAIL SERVICE] OTP / Notification printed above in terminal console for easy testing.`);
-    console.log(`ℹ️ [EMAIL SERVICE] (To send real emails to your Gmail inbox, add SMTP_USER & SMTP_PASS in backend/.env)\n`);
+    console.log(`ℹ️ [EMAIL SERVICE] No email provider configured. Running in Development Simulation Mode.`);
+    console.log(`ℹ️ [EMAIL SERVICE] OTP / Notification printed above in terminal console for easy testing.\n`);
     return;
   }
 
   try {
-    const sender = from || (process.env.SMTP_FROM ? `"CareFlow Healthcare" <${process.env.SMTP_FROM}>` : `"CareFlow Healthcare" <${process.env.SMTP_USER}>`);
+    const rawFrom = process.env.SMTP_FROM?.trim();
+    const sender =
+      from ||
+      (rawFrom
+        ? rawFrom.includes('<')
+          ? rawFrom
+          : `"CareFlow Healthcare" <${rawFrom}>`
+        : `"CareFlow Healthcare" <${process.env.SMTP_USER}>`);
     await transport.sendMail({
       from: sender,
       to,

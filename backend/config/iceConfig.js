@@ -85,21 +85,24 @@ export async function fetchDynamicIceServers() {
           cachedDynamicIce = [stunServer, ...normalized];
           cachedDynamicExpiresAt = Date.now() + 10 * 60 * 1000;
           lastIceMeta = { source: 'metered', error: '' };
+          console.log(`[ICE] Loaded ${normalized.length} Metered TURN/STUN servers from ${host}`);
           return cachedDynamicIce;
         }
         lastIceMeta = { source: 'fallback_openrelay', error: 'Metered returned empty ICE list' };
+        console.warn('[ICE] Metered returned empty ICE list');
       } else {
         lastIceMeta = { source: 'fallback_openrelay', error: `Metered HTTP ${res.status}` };
-        console.warn(`Metered API returned HTTP ${res.status}`);
+        console.warn(`[ICE] Metered API returned HTTP ${res.status} for ${host}`);
       }
     } catch (err) {
       lastIceMeta = { source: 'fallback_openrelay', error: err.message };
-      console.warn('Metered dynamic TURN lookup failed, using static ICE config:', err.message);
+      console.warn('[ICE] Metered dynamic TURN lookup failed, using static ICE config:', err.message);
     }
   } else if (process.env.TURN_HOST) {
     lastIceMeta = { source: 'custom_turn', error: '' };
   } else {
     lastIceMeta = { source: 'fallback_openrelay', error: 'METERED_DOMAIN / METERED_API_KEY not set in environment' };
+    console.warn('[ICE] METERED_DOMAIN / METERED_API_KEY not set — using fallback STUN/OpenRelay');
   }
 
   return getStaticIceServers();
