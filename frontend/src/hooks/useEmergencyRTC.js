@@ -112,7 +112,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
           pendingCandidatesRef.current = [];
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
-          sendSignal({ answer });
+          sendSignal({ answer: { type: answer.type, sdp: answer.sdp } });
           setPeerStatus((prev) => (prev === 'connected' ? prev : 'negotiating'));
         } else if (data.answer) {
           if (pc.signalingState === 'have-local-offer') {
@@ -167,7 +167,12 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
         stream?.getTracks().forEach((t) => t.stop());
         return null;
       }
-      setHasTurn(iceServers.some((s) => (s.urls || []).some((u) => u.startsWith('turn'))));
+      setHasTurn(
+        iceServers.some((s) => {
+          const urls = Array.isArray(s.urls) ? s.urls : [s.urls].filter(Boolean);
+          return urls.some((u) => String(u).startsWith('turn'));
+        })
+      );
 
       const pc = new RTCPeerConnection({ iceServers });
 
@@ -205,7 +210,9 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
             ? 'STUN'
             : 'host';
           setIceDetails((prev) => [...prev.slice(-9), { type, at: new Date().toLocaleTimeString() }]);
-          sendSignal({ candidate: event.candidate });
+          sendSignal({
+            candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate,
+          });
         } else {
           setIceState('complete');
         }
@@ -298,7 +305,7 @@ export default function useEmergencyRTC({ callId, peerUserId, role, active }) {
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      sendSignal({ offer });
+      sendSignal({ offer: { type: offer.type, sdp: offer.sdp } });
       setPeerStatus('negotiating');
     } catch (err) {
       console.warn('Failed to create offer:', err.message);

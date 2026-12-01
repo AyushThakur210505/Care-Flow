@@ -249,7 +249,10 @@ export const getIceServerConfig = async (req, res) => {
     const servers = await fetchDynamicIceServers();
     res.json({
       iceServers: servers,
-      configured: servers.some((s) => (s.urls || []).some((u) => !String(u).includes('openrelay'))),
+      configured: servers.some((s) => {
+        const urls = Array.isArray(s.urls) ? s.urls : [s.urls].filter(Boolean);
+        return urls.some((u) => !String(u).includes('openrelay'));
+      }),
       note: process.env.METERED_API_KEY
         ? 'Using Metered dynamic TURN credentials.'
         : process.env.TURN_HOST
@@ -1083,7 +1086,12 @@ export const postEmergencySignal = async (req, res) => {
       return res.status(403).json({ message: 'Not authorised to signal on this call.' });
     }
 
-    const seq = (call.rtcSignals?.length || 0) + 1;
+    const updated = await EmergencyCall.findByIdAndUpdate(
+      call._id,
+      { $inc: { rtcSignalSeq: 1 } },
+      { new: true, select: 'rtcSignalSeq' }
+    );
+    const seq = updated?.rtcSignalSeq || 1;
     await EmergencyCall.updateOne(
       { _id: call._id },
       {

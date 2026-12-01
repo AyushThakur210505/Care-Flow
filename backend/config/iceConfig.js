@@ -72,7 +72,11 @@ export async function fetchDynamicIceServers() {
       if (res.ok) {
         const list = await res.json();
         if (Array.isArray(list) && list.length > 0) {
-          cachedDynamicIce = [stunServer, ...list];
+          const normalized = list.map((entry) => ({
+            ...entry,
+            urls: Array.isArray(entry.urls) ? entry.urls : [entry.urls].filter(Boolean),
+          }));
+          cachedDynamicIce = [stunServer, ...normalized];
           cachedDynamicExpiresAt = Date.now() + 10 * 60 * 1000;
           return cachedDynamicIce;
         }
