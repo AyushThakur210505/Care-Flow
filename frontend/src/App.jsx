@@ -346,10 +346,10 @@ function Topbar({ role, user, onMenu, onNotifications, onSearch, onLogout, onNav
     </header>
   );
 }
-function Sidebar({ role, active, onNavigate, open, onClose, onLogout, onHelp, unreadCount = 0 }) {
+function Sidebar({ role, active, onNavigate, open, collapsed, onClose, onLogout, onHelp, unreadCount = 0 }) {
   const nav = role === "patient" ? patientNav : doctorNav;
   return (
-    <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
+    <aside className={`sidebar ${open ? "sidebar-open" : ""} ${collapsed ? "sidebar-collapsed" : ""}`}>
       <div className="brand">
         <span className="brand-mark">
           <HeartPulse size={21} />
@@ -2490,6 +2490,7 @@ function WorkspaceApp() {
   const [active, setActive] = useState("Dashboard");
   const [activeDoctorId, setActiveDoctorId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [bookingDoctor, setBookingDoctor] = useState(null);
   const [toast, setToast] = useState("");
@@ -2723,7 +2724,11 @@ function WorkspaceApp() {
         active={active}
         onNavigate={navigate}
         open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onClose={() => {
+          setSidebarOpen(false);
+          if (window.innerWidth > 840) setSidebarCollapsed(true);
+        }}
         onLogout={logout}
         onHelp={() => navigate("Help Center")}
         unreadCount={unreadCount}
@@ -2732,7 +2737,13 @@ function WorkspaceApp() {
         <Topbar
           role={role}
           user={user}
-          onMenu={() => setSidebarOpen(true)}
+          onMenu={() => {
+            if (window.innerWidth <= 840) {
+              setSidebarOpen((prev) => !prev);
+            } else {
+              setSidebarCollapsed((prev) => !prev);
+            }
+          }}
           onNotifications={() => setNotifications(!notifications)}
           onSearch={handleSearch}
           onLogout={logout}
