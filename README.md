@@ -1,224 +1,140 @@
-# 🩺 HealthConnect — Verified Doctor Appointment & Smart Scheduling Platform
+# 🩺 CareFlow — AI-Powered Healthcare & Smart Appointment Platform
 
-HealthConnect is a full-stack healthcare appointment platform built using the MERN stack that allows patients to book appointments with verified doctors, manage prescriptions, make payments, and schedule appointments using smart slot availability.
+**CareFlow** (formerly HealthConnect) is a full-stack MERN healthcare platform that connects patients with verified doctors through AI-assisted clinical triage, smart slot-based appointment scheduling, real-time messaging, emergency WebRTC video consultations, and prescription management.
+
+---
 
 ## 🚀 Features
 
-## 🤖 AI Clinical Triage & Smart Doctor Matching
-- **Interactive AI Assistant**: Analyzes patient symptoms and queries using Google Gemini API with intelligent clinical fallback.
-- **Immediate Precautions & Advice**: Provides clinical precautions, lifestyle guidance, and emergency urgency indicators.
-- **Specialist Identification**: Accurately maps symptoms to medical specialties (Oncologist, Gastroenterologist, Cardiologist, Dermatologist, Neurologist, etc.).
-- **Direct Enrolled Doctor Booking**: Automatically matches verified enrolled doctors in CareFlow and lets patients book appointments directly inside the chat dialog.
-- **Google Maps Integration**: Locates top-rated offline clinics and hospitals with the recommended specialty near the patient's coordinates/city, complete with interactive map preview and Google Maps turn-by-turn directions.
+### 🤖 AI Doctor & Clinical Triage
+- **3-Tier AI Engine**: Routes symptom analysis through **FreeLLM** → **Google Gemini** (`gemini-3.5-flash`) → **local clinical rule engine fallback** so triage never goes offline.
+- **Immediate Precautions & Urgency Indicators**: Provides structured clinical precautions, lifestyle guidance, and emergency red-flag alerts.
+- **Specialist Matching & Direct Booking**: Maps symptoms to medical specialties (Cardiology, Dermatology, Neurology, Oncology, Gastroenterology, etc.) and lets patients book verified CareFlow doctors directly from the assistant.
+- **Nearby Clinic & Hospital Discovery**: Integrates with Google Maps to locate nearby clinics and hospitals with turn-by-turn directions.
+
+### 🚨 Emergency Care & WebRTC Video Consultations
+- **Real-Time Emergency Alerts**: Patients can trigger urgent consultations with live status tracking.
+- **Peer-to-Peer Video Calls**: WebRTC signaling over **Socket.io** with configurable **Metered.ca** or custom **coturn** TURN relay support for cross-network reliability.
+
+### 👤 Authentication, Verification & Role-Based Access
+- **Roles**: Patient, Doctor, and Admin portals with JWT-based stateless authentication.
+- **Google Sign-In & Email Verification**: Supports Google One-Tap/Sign-In and email OTP/verification via Resend API (HTTPS) or Gmail SMTP.
+- **Doctor KYC Workflow**: Doctors submit credentials/documents (Cloudinary or local `/uploads` fallback); Admins review and set status (`Pending`, `Approved`, `Rejected`). Only approved doctors appear in patient search.
+
+### 📅 Smart Appointment Scheduling & Checkout
+- Dynamic doctor availability and slot-based booking with double-booking prevention.
+- Slot reservation during simulated payment checkout (UPI / Card / Net Banking / Cash at Clinic) and payment status tracking.
+
+### 💬 Real-Time Messaging, Records & Prescriptions
+- Live patient–doctor chat powered by **Socket.io**.
+- Doctors issue digital prescriptions and medical reports; patients track active medicines and visit records.
+- Doctor ratings, reviews, and Help Center / support requests.
+
+### 📱 Responsive UI
+- Desktop sticky sidebar with independent scroll and collapsible menu toggle, plus a compact mobile drawer with backdrop overlay.
 
 ---
 
-## 👤 Authentication & Role-Based Access
-- Google One-Tap & Google Sign-In (Patients and Doctors)  
-- Patient Login/Register  
-- Doctor Login/Register  
-- Admin Authentication  
-- JWT-based Stateless Authentication  
-- Role-based Protected Routes
+## 🏗 Tech Stack
+
+### Frontend
+- **React 19** & **Vite 8**
+- **React Router DOM 7**
+- **Axios** & **Socket.io Client**
+- **Lucide React** & **date-fns**
+
+### Backend
+- **Node.js** & **Express 5**
+- **MongoDB** & **Mongoose 9**
+- **Socket.io 4** (real-time chat & WebRTC signaling)
+- **JWT (`jsonwebtoken`)** & **bcryptjs**
+- **Multer** & **Cloudinary** (document/photo uploads)
+- **Nodemailer** / **Resend API** (transactional emails)
 
 ---
 
-## 🩺 Doctor Verification (KYC)
-- Doctor registration with verification workflow  
-- Admin approval/rejection system  
-- Verification statuses:
-  - Pending
-  - Approved
-  - Rejected
-
-- Verified Doctor badge  
-- Only verified doctors are visible to patients
-
----
-
-## 📅 Smart Appointment Scheduling
-- Slot-based appointment booking  
-- Dynamic doctor availability  
-- Prevents double booking  
-- Book only free slots  
-- Reserved slots during payment flow  
-- Appointment confirmation workflow
-
----
-
-## 💳 Payment Workflow (Mock Checkout)
-- Simulated payment gateway  
-- UPI / Card / Net Banking / Cash at Clinic  
-- Payment confirmation before appointment confirmation  
-- Payment status tracking
-
----
-
-## 👨‍⚕️ Doctor Dashboard
-- Manage doctor profile  
-- Manage availability slots  
-- View appointments  
-- Issue prescriptions  
-- Verification status banner
-
----
-
-## 🛠 Admin Dashboard
-- Doctor KYC approval management  
-- User management  
-- Appointment monitoring  
-- Dashboard analytics
-
----
-
-## 💊 Prescription Management
-- Doctors can issue prescriptions  
-- Patients can track medicines  
-- Medicine schedule support
-
----
-
-# 🏗 Tech Stack
-
-## Frontend
-- React  
-- React Router  
-- Axios  
-- Context API  
-- Lucide Icons  
-
-## Backend
-- Node.js  
-- Express.js  
-- MongoDB  
-- Mongoose  
-- JWT Authentication  
-- Multer  
-- Cloudinary
-
----
-
-# 📂 Project Structure
-
-```bash
-HealthConnect/
-│
-├── frontend/
-│   ├── components/
-│   ├── pages/
-│   ├── context/
-│   └── utils/
-│
-├── backend/
-│   ├── controllers/
-│   ├── models/
-│   ├── routes/
-│   ├── middleware/
-│   └── config/
-```
-
----
-
-# 🔄 Appointment Workflow
+## 📂 Project Structure
 
 ```text
-Patient selects verified doctor
-→ Select available slot
-→ Slot reserved
-→ Payment checkout
-→ Appointment confirmed
-→ Doctor consultation
-→ Prescription issued
+ip 4thyear/
+├── backend/
+│   ├── config/          # db.js, cloudinary.js, socket.js, iceConfig.js
+│   ├── controllers/     # auth, ai, appointment, doctor, admin, emergency,
+│   │                    # message, medicine, records, report, review, support
+│   ├── middleware/      # JWT auth & Multer upload middleware
+│   ├── models/          # Mongoose schemas (User, Doctor, Appointment, etc.)
+│   ├── routes/          # Express API routes
+│   ├── .env.example     # Environment variable template
+│   ├── seeder.js        # Database seed script
+│   └── server.js        # Express + Socket.io entrypoint
+└── frontend/
+    ├── src/
+    │   ├── components/  # AI Doctor Assistant, Modals, Emergency UI, etc.
+    │   ├── context/     # AuthContext
+    │   ├── pages/       # Portal views
+    │   ├── App.jsx      # Main shell, navigation & portals
+    │   └── App.css      # Responsive styling
+    └── package.json
 ```
 
 ---
 
-# 🔐 User Roles
+## ⚙️ Local Setup
 
-## Patient
-- Book appointments  
-- Make payments  
-- Track appointments  
-- View prescriptions
-
-## Doctor
-- Manage profile  
-- Set availability  
-- Accept appointments  
-- Issue prescriptions
-
-## Admin
-- Verify doctors  
-- Manage users  
-- Monitor appointments
-
----
-
-# ⚙️ Installation
-
-## Clone Repository
+### 1. Clone & Configure Environment
 ```bash
-git clone 
-cd Health-Connect
+git clone https://github.com/aakash414c/Health.Connect.git
+cd Health.Connect
 ```
 
-## Backend Setup
+Copy `backend/.env.example` to `backend/.env` and fill in your credentials:
+```env
+PORT=5000
+NODE_ENV=development
+MONGO_URI=mongodb+srv://<user>:<password>@<cluster>/<db>?retryWrites=true&w=majority
+JWT_SECRET=change-me-to-a-long-random-string
+FRONTEND_URL=http://localhost:5173
+
+# AI Triage (optional tiers — falls back to local rule engine if empty)
+FREELLM_API_KEY=
+FREELLM_BASE_URL=http://127.0.0.1:31415/v1
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+
+# Email (Resend HTTPS API or Gmail SMTP)
+RESEND_API_KEY=
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+
+# Cloudinary (optional — falls back to local /uploads)
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+
+# WebRTC TURN Relay (optional)
+METERED_APP_NAME=
+METERED_API_KEY=
+```
+
+### 2. Start Backend
 ```bash
 cd backend
 npm install
-npm start
+npm run seed   # Optional: seed sample data
+npm start      # Runs server.js on http://localhost:5000
 ```
 
-## Frontend Setup
+### 3. Start Frontend
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev    # Runs Vite dev server on http://localhost:5173
 ```
 
 ---
 
-# 🔑 Environment Variables
-
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_uri
-JWT_SECRET=your_secret
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
-
----
-
-# 🌟 Future Enhancements
-- Real payment gateway integration  
-- Video consultations  
-- Notifications  
-- Doctor ratings & reviews  
-- AI symptom checker
-
----
-
-# 📌 Key Highlights
-✅ Doctor KYC Verification  
-✅ Smart Slot Scheduling  
-✅ Double Booking Prevention  
-✅ Admin Dashboard  
-✅ Payment Workflow  
-✅ Role-Based Access Control  
-✅ AI Clinical Triage & Specialist Diagnosis  
-✅ Google Maps Nearby Hospital Discovery  
-
----
-
-# 👨‍💻 Author
-Aakash Rana
-
-GitHub: https://github.com/aakash414c/Health.Connect
-
----
-
-## ⭐ If you like this project, give it a star!
+## 👨‍💻 Author
+**Aakash Rana**  
+GitHub: [https://github.com/aakash414c/Health.Connect](https://github.com/aakash414c/Health.Connect)

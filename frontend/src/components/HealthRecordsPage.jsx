@@ -35,6 +35,35 @@ function CalendarMini({ size = 16 }) {
   return <ClipboardList size={size} />;
 }
 
+function MarkersTable({ markers }) {
+  if (!markers?.length) return null;
+  return (
+    <div className="report-detail-block">
+      <h4>Observed markers &amp; values</h4>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', marginTop: '6px' }}>
+        <thead>
+          <tr style={{ textAlign: 'left', borderBottom: '1px solid rgba(148,163,184,0.25)' }}>
+            <th style={{ padding: '4px 6px' }}>Parameter</th>
+            <th style={{ padding: '4px 6px' }}>Value</th>
+            <th style={{ padding: '4px 6px' }}>Reference</th>
+            <th style={{ padding: '4px 6px' }}>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {markers.map((m, i) => (
+            <tr key={i} style={{ borderBottom: '1px solid rgba(148,163,184,0.12)' }}>
+              <td style={{ padding: '4px 6px' }}>{m.marker || m.parameter}</td>
+              <td style={{ padding: '4px 6px' }}>{m.value}</td>
+              <td style={{ padding: '4px 6px' }}>{m.normalRange || m.referenceRange || '-'}</td>
+              <td style={{ padding: '4px 6px' }}>{m.status || 'observed'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function HealthRecordsPage() {
   const [record, setRecord] = useState(null);
   const [reports, setReports] = useState([]);
@@ -171,12 +200,15 @@ export default function HealthRecordsPage() {
                         <span className="analysis-source-chip"><Sparkles size={12} /> AI analysed</span>
                       )}
                       {report.analysisSource === 'rule-engine' && (
-                        <span className="analysis-source-chip muted">Rule engine</span>
+                        <span className="analysis-source-chip muted">Clinical summary</span>
                       )}
                     </div>
                   </header>
 
-                  <p className="report-card-summary">{report.aiSummary || 'Analysis pending.'}</p>
+                  <div className="report-detail-block">
+                    <h4>Report summary</h4>
+                    <p className="report-card-summary">{report.aiSummary || 'Analysis pending.'}</p>
+                  </div>
 
                   {report.recommendedSpecialty && (
                     <div className="report-card-specialist">
@@ -210,11 +242,12 @@ export default function HealthRecordsPage() {
                     className="button button-soft button-sm"
                     onClick={() => setOpenReportId(expanded ? null : String(report._id))}
                   >
-                    {expanded ? 'Hide details' : 'View precautions & advice'}
+                    {expanded ? 'Hide details' : 'View findings, precautions & advice'}
                   </button>
 
                   {expanded && (
                     <div className="report-card-details">
+                      <MarkersTable markers={report.abnormalMarkers} />
                       {report.aiFindings?.length > 0 && (
                         <div className="report-detail-block">
                           <h4>Key findings</h4>
@@ -370,12 +403,15 @@ function ReportUploadForm({ onClose, onUploaded }) {
           <div>
             <b>{result.title}</b>
             <small>
-              {result.aiAvailable ? 'Analysed by Gemini AI' : 'Analysed by CareFlow rule engine'}
+              {result.aiAvailable ? 'Analysed by Gemini AI' : 'CareFlow Clinical Summary'}
             </small>
           </div>
         </div>
 
-        <p className="report-card-summary">{result.aiSummary}</p>
+        <div className="report-detail-block">
+          <h4>Report summary</h4>
+          <p className="report-card-summary">{result.aiSummary}</p>
+        </div>
 
         {result.recommendedSpecialty && (
           <div className="report-card-specialist">
@@ -384,6 +420,17 @@ function ReportUploadForm({ onClose, onUploaded }) {
             {result.urgency && (
               <span className={`urgency-chip ${URGENCY_TONE[result.urgency]}`}>{result.urgency}</span>
             )}
+          </div>
+        )}
+
+        <MarkersTable markers={result.abnormalMarkers} />
+
+        {result.aiFindings?.length > 0 && (
+          <div className="report-detail-block">
+            <h4>Key findings</h4>
+            <ul>
+              {result.aiFindings.map((f, i) => <li key={i}>{f}</li>)}
+            </ul>
           </div>
         )}
 
@@ -396,7 +443,13 @@ function ReportUploadForm({ onClose, onUploaded }) {
           </div>
         )}
 
-        {result.note && <p className="text-muted" style={{ fontSize: '12px' }}>{result.note}</p>}
+        {result.aiAdvice && (
+          <div className="report-detail-block">
+            <h4>Recommended next steps</h4>
+            <p>{result.aiAdvice}</p>
+          </div>
+        )}
+
         <p className="disclaimer-note">
           <ShieldAlert size={13} /> {result.disclaimer}
         </p>
@@ -479,9 +532,6 @@ function ReportUploadForm({ onClose, onUploaded }) {
         )}
       </button>
 
-      <p className="text-muted" style={{ fontSize: '12px', marginTop: '8px' }}>
-        {`Tip: add GEMINI_API_KEY in backend/.env for full AI reading of the document. Without it CareFlow uses its built-in rule engine.`}
-      </p>
     </form>
   );
 }

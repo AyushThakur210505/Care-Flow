@@ -1,6 +1,6 @@
 import MedicalReport from '../models/MedicalReport.js';
 import Doctor from '../models/Doctor.js';
-import { uploadReportFile, analyzeWithGemini, localReportTriage } from '../utils/reportAnalysis.js';
+import { uploadReportFile, analyzeWithGemini, localReportTriage, extractReadableTextFromBuffer } from '../utils/reportAnalysis.js';
 import { sendReportAnalysisEmail } from '../utils/emailService.js';
 
 // @desc    Upload a medical report and get AI analysis
@@ -48,10 +48,19 @@ export const uploadMedicalReport = async (req, res) => {
     }
 
     if (!analysis) {
-      // Rule engine reads the filename + patient note as its signal
+      // Extract any readable text from PDFs/text files plus report metadata
+      const extractedText = extractReadableTextFromBuffer(stored.buffer, stored.mimetype);
       source = 'rule-engine';
       analysis = localReportTriage(
-        `${report.title} ${report.reportType} ${report.labName} ${report.notes} ${stored.originalName}`
+        `${report.title} ${report.reportType} ${report.labName} ${report.notes} ${stored.originalName} ${extractedText}`,
+        {
+          title: report.title,
+          reportType: report.reportType,
+          labName: report.labName,
+          reportDate: report.reportDate,
+          notes: report.notes,
+          originalName: stored.originalName,
+        }
       );
     }
 
@@ -88,12 +97,8 @@ export const uploadMedicalReport = async (req, res) => {
     res.status(201).json({
       ...payload,
       aiAvailable: source === 'gemini',
-      note:
-        source === 'gemini'
-          ? 'Report analysed by Gemini AI.'
-          : 'Gemini API key not configured - analysis used CareFlow\'s built-in rule engine. Add GEMINI_API_KEY in backend/.env for full AI reading of the document.',
       disclaimer:
-        'This AI analysis is advisory only and is not a medical diagnosis. Confirm all findings with a qualified doctor.',
+        'This analysis is advisory only and is not a medical diagnosis. Confirm all findings with a qualified doctor.',
     });
   } catch (error) {
     console.error('Report upload error:', error.message);
@@ -172,7 +177,15 @@ export const reanalyzeReport = async (req, res) => {
     if (!analysis) {
       source = 'rule-engine';
       analysis = localReportTriage(
-        `${report.title} ${report.reportType} ${report.labName} ${report.notes} ${report.file.originalName}`
+        `${report.title} ${report.reportType} ${report.labName} ${report.notes} ${report.file.originalName}`,
+        {
+          title: report.title,
+          reportType: report.reportType,
+          labName: report.labName,
+          reportDate: report.reportDate,
+          notes: report.notes,
+          originalName: report.file.originalName,
+        }
       );
     }
 
