@@ -2719,6 +2719,13 @@ function WorkspaceApp() {
   }
   return (
     <div className="app-shell">
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <Sidebar
         role={role}
         active={active}
